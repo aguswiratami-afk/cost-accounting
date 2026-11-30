@@ -90,7 +90,7 @@ const DEFAULT_RULES: SavedCostClassificationRule[] = [
 ];
 
 export function CostStructureView() {
-  const { session, activeMembership, effectiveRole, canAccess } = useAppSession();
+  const { activeUserId, activeMembership, effectiveRole, canAccess } = useAppSession();
   const [catalog, setCatalog] = useState<LedgerMasterCatalog | null>(null);
   const [transactions, setTransactions] = useState<DomainTransactionRecord[]>([]);
   const [rules, setRules] = useState<SavedCostClassificationRule[]>(DEFAULT_RULES);
@@ -115,7 +115,7 @@ export function CostStructureView() {
   const [costCenterCode, setCostCenterCode] = useState('CC-MFG-01');
   const [costObjectCode, setCostObjectCode] = useState('SKU-IND-01');
 
-  const userId = session?.user?.id ?? '11111111-1111-4111-8111-111111111111';
+  const userId = activeUserId;
 
   const loadData = useCallback(async () => {
     const bundle = await transactionLedgerStore.loadLedgerBundle(
@@ -317,11 +317,11 @@ export function CostStructureView() {
       });
       setSavedBanner(
         catalog?.mode === 'SUPABASE_LIVE'
-          ? `Saved 11-axis rule "${nextRule.ruleName}" into PostgreSQL cost_classifications.`
-          : `Saved 11-axis rule "${nextRule.ruleName}" into IndexedDB classification matrix.`
+          ? `Aturan 11-axis "${nextRule.ruleName}" berhasil disimpan ke tabel PostgreSQL cost_classifications.`
+          : `Aturan 11-axis "${nextRule.ruleName}" berhasil disimpan ke matriks klasifikasi lokal (IndexedDB).`
       );
     } catch (err) {
-      setValidationError(err instanceof Error ? err.message : 'Validation failed');
+      setValidationError(err instanceof Error ? err.message : 'Validasi aturan klasifikasi gagal');
     }
   };
 
@@ -332,12 +332,12 @@ export function CostStructureView() {
   const columns: DataColumn<SavedCostClassificationRule>[] = [
     {
       key: 'ruleName',
-      header: 'Rule / Cost Account',
+      header: 'Aturan / Akun Biaya',
       render: (r) => <span className="font-medium text-ink-primary">{r.ruleName}</span>,
     },
     {
       key: 'directness',
-      header: 'Directness · Traceability',
+      header: 'Directness · Keterlacakan',
       render: (r) => (
         <span className="font-mono text-xs text-ink-secondary">
           {r.directness} · {r.traceabilityType ?? 'TRACEABLE'}
@@ -346,7 +346,7 @@ export function CostStructureView() {
     },
     {
       key: 'behavior',
-      header: 'Behavior · Product/Period',
+      header: 'Perilaku · Produk/Periode',
       render: (r) => (
         <span className="font-mono text-xs text-accent">
           {r.costBehavior} · {r.productPeriodType}
@@ -355,7 +355,7 @@ export function CostStructureView() {
     },
     {
       key: 'control',
-      header: 'Control · Relevance · Cash',
+      header: 'Kendali · Relevansi · Kas',
       render: (r) => (
         <span className="text-xs text-ink-secondary">
           {r.controllability} · {r.decisionRelevance ?? 'RELEVANT'} · {r.cashNature}
@@ -364,7 +364,7 @@ export function CostStructureView() {
     },
     {
       key: 'scope',
-      header: 'Scope · Basis · Cap/Op',
+      header: 'Lingkup · Basis · CapEx/OpEx',
       render: (r) => (
         <span className="text-xs text-ink-muted">
           {r.functionalScope ?? 'MANUFACTURING'} · {r.measurementBasis ?? 'ACTUAL'} ·{' '}
@@ -378,42 +378,42 @@ export function CostStructureView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-          Multidimensional Cost Structure (11-Axis Matrix)
+          Struktur Biaya Multidimensi (Matriks 11-Axis)
         </h1>
         <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-          Cross-industry cost taxonomy separating Direct vs Indirect, Fixed/Variable/Semi-Variable/Step, Product vs Period, Controllability, Relevance, Cash, Recurrence, Manufacturing Scope, Standard vs Actual, Traceability, and CapEx vs OpEx simultaneously.
+          Taksonomi biaya lintas industri yang memisahkan Direct vs Indirect, Fixed/Variable/Semi-Variable/Step, Product vs Period, Controllability, Decision Relevance, Cash Nature, Recurrence, Value Chain Scope, Standard vs Actual, Traceability, dan CapEx vs OpEx secara simultan.
         </p>
       </div>
 
       {/* Live Ledger Cost Taxonomy Aggregation */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Total Classified Outflows ({funcCurrency})</p>
+          <p className="text-xs text-ink-secondary">Total Outflow Terklasifikasi ({funcCurrency})</p>
           <p className="text-lg font-semibold font-mono tabular-nums text-ink-primary mt-1">
             {formatTabularNumber(ledgerBreakdown.total, scale)}
           </p>
-          <p className="text-xs text-ink-muted mt-1">Direct + Indirect reconciled total</p>
+          <p className="text-xs text-ink-muted mt-1">Total rekonsiliasi Direct + Indirect</p>
         </SurfacePanel>
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Direct Traceable Costs</p>
+          <p className="text-xs text-ink-secondary">Biaya Langsung Terlacak (Direct Cost)</p>
           <p className="text-lg font-semibold font-mono tabular-nums text-positive mt-1">
             {formatTabularNumber(ledgerBreakdown.direct, scale)}
           </p>
           <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-            {ledgerBreakdown.directPct}% of outflow structure
+            {ledgerBreakdown.directPct}% dari total struktur biaya
           </p>
         </SurfacePanel>
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Indirect / Overhead Pool</p>
+          <p className="text-xs text-ink-secondary">Pool Biaya Tidak Langsung (Overhead Pool)</p>
           <p className="text-lg font-semibold font-mono tabular-nums text-warning mt-1">
             {formatTabularNumber(ledgerBreakdown.indirect, scale)}
           </p>
           <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-            {ledgerBreakdown.indirectPct}% requires driver allocation
+            {ledgerBreakdown.indirectPct}% memerlukan alokasi berbasis driver
           </p>
         </SurfacePanel>
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Cost Behavior Mix</p>
+          <p className="text-xs text-ink-secondary">Komposisi Cost Behavior</p>
           <p className="text-sm font-semibold font-mono tabular-nums text-ink-primary mt-1">
             Var {formatTabularNumber(ledgerBreakdown.variable, scale)}
           </p>
@@ -426,33 +426,33 @@ export function CostStructureView() {
 
       {/* 11-Axis Rule Authoring Workbench */}
       <SurfacePanel
-        title="Configure 11-Axis Cost Classification Rule"
-        subtitle="Classifications bind simultaneously across all 11 management accounting axes (PRD Section 5.6)."
+        title="Konfigurasi Aturan Klasifikasi Biaya 11-Axis"
+        subtitle="Setiap aturan mengikat seluruh 11 dimensi akuntansi manajemen secara simultan untuk memastikan akurasi costing dan P&L."
         action={
           <Button size="sm" variant="primary" disabled={!canCalculate} onClick={handleSaveRule}>
-            Validate &amp; Save 11-Axis Rule
+            Validasi &amp; Simpan Aturan 11-Axis
           </Button>
         }
       >
         {validationError && (
           <div className="mb-4">
-            <Alert tone="negative" title="Validation Error">
+            <Alert tone="negative" title="Validasi Gagal">
               {validationError}
             </Alert>
           </div>
         )}
         {savedBanner && (
           <div className="mb-4">
-            <Alert tone="positive" title="Classification Stored">
+            <Alert tone="positive" title="Klasifikasi Tersimpan">
               {savedBanner}
             </Alert>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <TextInput label="Rule Name" value={ruleName} onChange={(e) => setRuleName(e.target.value)} />
+          <TextInput label="Nama Aturan (Rule Name)" value={ruleName} onChange={(e) => setRuleName(e.target.value)} />
           <TextInput
-            label="Cost Category Code"
+            label="Kode Kategori Biaya"
             value={costCategory}
             onChange={(e) => setCostCategory(e.target.value)}
           />
@@ -461,8 +461,8 @@ export function CostStructureView() {
             value={directness}
             onChange={(e) => setDirectness(e.target.value as 'DIRECT' | 'INDIRECT')}
             options={[
-              { value: 'DIRECT', label: 'Direct Cost' },
-              { value: 'INDIRECT', label: 'Indirect Cost' },
+              { value: 'DIRECT', label: 'Direct Cost (Biaya Langsung)' },
+              { value: 'INDIRECT', label: 'Indirect Cost (Tidak Langsung)' },
             ]}
           />
           <SelectInput
@@ -472,10 +472,10 @@ export function CostStructureView() {
               setCostBehavior(e.target.value as 'FIXED' | 'VARIABLE' | 'SEMI_VARIABLE' | 'STEP')
             }
             options={[
-              { value: 'FIXED', label: 'Fixed' },
-              { value: 'VARIABLE', label: 'Variable' },
-              { value: 'SEMI_VARIABLE', label: 'Semi-Variable' },
-              { value: 'STEP', label: 'Step Cost' },
+              { value: 'FIXED', label: 'Fixed Cost (Tetap)' },
+              { value: 'VARIABLE', label: 'Variable Cost (Variabel)' },
+              { value: 'SEMI_VARIABLE', label: 'Semi-Variable (Campuran)' },
+              { value: 'STEP', label: 'Step Cost (Bertahap)' },
             ]}
           />
 
@@ -484,8 +484,8 @@ export function CostStructureView() {
             value={productPeriodType}
             onChange={(e) => setProductPeriodType(e.target.value as 'PRODUCT' | 'PERIOD')}
             options={[
-              { value: 'PRODUCT', label: 'Product Cost (Inventoriable)' },
-              { value: 'PERIOD', label: 'Period Cost (Expensed)' },
+              { value: 'PRODUCT', label: 'Product Cost (Inventoriable / COGS)' },
+              { value: 'PERIOD', label: 'Period Cost (Dibebankan / OpEx)' },
             ]}
           />
           <SelectInput
@@ -495,8 +495,8 @@ export function CostStructureView() {
               setControllability(e.target.value as 'CONTROLLABLE' | 'UNCONTROLLABLE')
             }
             options={[
-              { value: 'CONTROLLABLE', label: 'Controllable' },
-              { value: 'UNCONTROLLABLE', label: 'Uncontrollable' },
+              { value: 'CONTROLLABLE', label: 'Controllable (Terkendali)' },
+              { value: 'UNCONTROLLABLE', label: 'Uncontrollable (Tak Terkendali)' },
             ]}
           />
           <SelectInput
@@ -504,8 +504,8 @@ export function CostStructureView() {
             value={decisionRelevance}
             onChange={(e) => setDecisionRelevance(e.target.value as 'RELEVANT' | 'IRRELEVANT')}
             options={[
-              { value: 'RELEVANT', label: 'Relevant (Differential)' },
-              { value: 'IRRELEVANT', label: 'Irrelevant / Sunk' },
+              { value: 'RELEVANT', label: 'Relevant (Differential Cost)' },
+              { value: 'IRRELEVANT', label: 'Irrelevant / Sunk Cost' },
             ]}
           />
           <SelectInput
@@ -513,8 +513,8 @@ export function CostStructureView() {
             value={cashNature}
             onChange={(e) => setCashNature(e.target.value as 'CASH' | 'NON_CASH')}
             options={[
-              { value: 'CASH', label: 'Cash Outflow' },
-              { value: 'NON_CASH', label: 'Non-Cash (Dep/Amort)' },
+              { value: 'CASH', label: 'Cash Outflow (Arus Kas Keluar)' },
+              { value: 'NON_CASH', label: 'Non-Cash (Depresiasi / Amortisasi)' },
             ]}
           />
 
@@ -523,7 +523,7 @@ export function CostStructureView() {
             value={recurrence}
             onChange={(e) => setRecurrence(e.target.value as 'RECURRING' | 'NON_RECURRING')}
             options={[
-              { value: 'RECURRING', label: 'Recurring' },
+              { value: 'RECURRING', label: 'Recurring (Berulang)' },
               { value: 'NON_RECURRING', label: 'Non-Recurring / One-Off' },
             ]}
           />
@@ -534,8 +534,8 @@ export function CostStructureView() {
               setFunctionalScope(e.target.value as 'MANUFACTURING' | 'NON_MANUFACTURING')
             }
             options={[
-              { value: 'MANUFACTURING', label: 'Manufacturing / Production' },
-              { value: 'NON_MANUFACTURING', label: 'Non-Manufacturing (G&A/Sales)' },
+              { value: 'MANUFACTURING', label: 'Manufacturing / Produksi' },
+              { value: 'NON_MANUFACTURING', label: 'Non-Manufacturing (G&A / Sales)' },
             ]}
           />
           <SelectInput
@@ -543,8 +543,8 @@ export function CostStructureView() {
             value={measurementBasis}
             onChange={(e) => setMeasurementBasis(e.target.value as 'STANDARD' | 'ACTUAL')}
             options={[
-              { value: 'ACTUAL', label: 'Actual Costing' },
-              { value: 'STANDARD', label: 'Standard Costing' },
+              { value: 'ACTUAL', label: 'Actual Costing (Biaya Aktual)' },
+              { value: 'STANDARD', label: 'Standard Costing (Biaya Standar)' },
             ]}
           />
           <SelectInput
@@ -553,7 +553,7 @@ export function CostStructureView() {
             onChange={(e) => setTraceabilityType(e.target.value as 'TRACEABLE' | 'ALLOCATED')}
             options={[
               { value: 'TRACEABLE', label: 'Directly Traceable' },
-              { value: 'ALLOCATED', label: 'Allocated via Driver' },
+              { value: 'ALLOCATED', label: 'Allocated via Cost Driver' },
             ]}
           />
 
@@ -567,18 +567,18 @@ export function CostStructureView() {
             ]}
           />
           <TextInput
-            label="Cost Center Code"
+            label="Kode Cost Center"
             value={costCenterCode}
             onChange={(e) => setCostCenterCode(e.target.value)}
           />
           <TextInput
-            label="Cost Object Code"
+            label="Kode Cost Object"
             value={costObjectCode}
             onChange={(e) => setCostObjectCode(e.target.value)}
           />
           {costBehavior === 'SEMI_VARIABLE' && (
             <TextInput
-              label="Fixed Component Ratio (0..1)"
+              label="Rasio Komponen Tetap (0..1)"
               value={fixedComponentRatio}
               onChange={(e) => setFixedComponentRatio(e.target.value)}
               className="font-mono tabular-nums"
@@ -588,8 +588,8 @@ export function CostStructureView() {
       </SurfacePanel>
 
       <SurfacePanel
-        title="Active Multidimensional Cost Rules"
-        subtitle={`${rules.length} active classification rules persisted per tenant partition.`}
+        title="Daftar Aturan Klasifikasi Biaya Aktif"
+        subtitle={`${rules.length} aturan klasifikasi multidimensi tersimpan per partisi tenant.`}
       >
         <DataTable columns={columns} rows={rules} getRowKey={(r) => r.id} />
       </SurfacePanel>

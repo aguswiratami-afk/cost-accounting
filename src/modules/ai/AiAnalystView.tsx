@@ -34,7 +34,7 @@ export function AiAnalystView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Integrated AI Financial Analyst" subtitle="Menyiapkan konteks kalkulasi terpusat...">
+      <SurfacePanel title="Analis Keuangan AI Terintegrasi" subtitle="Menyiapkan konteks kalkulasi terpusat...">
         <TableSkeleton rows={4} columns={4} />
       </SurfacePanel>
     );
@@ -96,19 +96,19 @@ export function AiAnalystView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Integrated AI Financial & Cost Analyst (Server-Side Read-Only)"
-        subtitle={`Model: gemini-4-hydrogen · Role Aktif: ${effectiveRole} (${hasAiPerm ? 'Izin ai:query Aktif' : 'Izin ai:query Ditolak'}). AI hanya membaca data tervalidasi dan tidak pernah mengubah ledger atau membuat angka fiktif.`}
+        title="Analis Keuangan & Biaya AI Terintegrasi (Read-Only)"
+        subtitle={`Model: gemini-4-hydrogen · Peran Aktif: ${effectiveRole} (${hasAiPerm ? 'Izin ai:query Aktif' : 'Izin ai:query Ditolak'}). AI hanya membaca data tervalidasi dan tidak pernah mengubah ledger atau membuat angka fiktif.`}
       >
         {!hasAiPerm && (
           <div className="mb-4">
             <Alert tone="warning" title="Akses Terbatas (RBAC)">
-              Role Anda ({effectiveRole}) tidak memiliki izin <code>ai:query</code>. Silakan beralih ke role Finance Manager / CFO / Analyst di Users &amp; Roles atau login ulang dengan PIN yang berwenang.
+              Peran Anda ({effectiveRole}) tidak memiliki izin <code>ai:query</code>. Silakan beralih ke peran Finance Manager / CFO / Analyst di Pengguna &amp; Peran (RBAC) atau masuk ulang dengan PIN yang berwenang.
             </Alert>
           </div>
         )}
         {actionError && (
           <div className="mb-4">
-            <Alert tone="negative" title="Server AI Response Error">
+            <Alert tone="negative" title="Respons Server AI Gagal">
               {actionError}
             </Alert>
           </div>

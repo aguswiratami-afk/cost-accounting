@@ -96,7 +96,7 @@ export function UsersRolesView() {
         memberId,
         roleCode: nextRole,
       });
-      setMemberNotice(`Updated member RBAC role to ${nextRole}.`);
+      setMemberNotice(`Peran RBAC anggota berhasil diperbarui menjadi ${nextRole}.`);
       await loadMembers();
       await refreshIdentityContext();
     } catch (err) {
@@ -111,14 +111,14 @@ export function UsersRolesView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-          Users, Roles &amp; RBAC Permission Policy
+          Pengguna, Peran &amp; Kebijakan Izin RBAC
         </h1>
         <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-          12 enterprise baseline roles and resource-action matrix backed by PostgreSQL Row Level Security helper functions (<code>public.has_org_permission</code>).
+          12 peran standar enterprise dan matriks Resource × Action yang dijaga fungsi Row-Level Security PostgreSQL (<code>public.has_org_permission</code>).
           {session && activeMembership && (
             <>
               {' '}
-              Your active session role in <strong>{activeMembership.organizationName}</strong> is{' '}
+              Peran aktif Anda di <strong>{activeMembership.organizationName}</strong> adalah{' '}
               <span className="font-mono text-accent">{effectiveRole}</span>.
             </>
           )}
@@ -127,17 +127,17 @@ export function UsersRolesView() {
 
       {session && activeMembership && (
         <SurfacePanel
-          title={`Organization Members (${activeMembership.organizationName})`}
-          subtitle="Live organization_members table protected by Row-Level Security (iam:manage required for role changes)."
+          title={`Anggota Organisasi (${activeMembership.organizationName})`}
+          subtitle="Tabel organization_members live yang dilindungi Row-Level Security (perubahan peran memerlukan izin iam:manage)."
         >
           <div className="space-y-3">
             {memberError && (
-              <Alert tone="negative" title="IAM Update Failed">
+              <Alert tone="negative" title="Pembaruan IAM Gagal">
                 {memberError}
               </Alert>
             )}
             {memberNotice && (
-              <Alert tone="positive" title="IAM Role Updated">
+              <Alert tone="positive" title="Peran IAM Diperbarui">
                 {memberNotice}
               </Alert>
             )}
@@ -145,12 +145,12 @@ export function UsersRolesView() {
               isLoading={membersLoading}
               rows={members}
               getRowKey={(m) => m.memberId}
-              emptyTitle="No organization members returned"
-              emptyDescription="Sign in as an active member of an organization to view directory memberships."
+              emptyTitle="Belum ada anggota organisasi"
+              emptyDescription="Masuk sebagai anggota aktif organisasi untuk melihat direktori keanggotaan."
               columns={[
                 {
                   key: 'fullName',
-                  header: 'Member Name',
+                  header: 'Nama Anggota',
                   render: (m) => <span className="font-medium text-ink-primary">{m.fullName}</span>,
                 },
                 {
@@ -165,12 +165,12 @@ export function UsersRolesView() {
                 },
                 {
                   key: 'role',
-                  header: 'Assigned Role',
+                  header: 'Peran Terdaftar',
                   render: (m) =>
                     canManageIam ? (
                       <div className="w-56">
                         <SelectInput
-                          aria-label={`Role for ${m.email}`}
+                          aria-label={`Peran untuk ${m.email}`}
                           value={m.roleCode}
                           options={ROLE_CODES.map((code) => ({
                             value: code,
@@ -190,12 +190,12 @@ export function UsersRolesView() {
       )}
 
       <SurfacePanel
-        title="Active Role & Capability Inspector (12 Baseline Roles)"
-        subtitle="Select an enterprise role to evaluate module navigation, coarse permission capabilities, and Resource × Action enforcement."
+        title="Inspektor Peran & Kapabilitas Aktif (12 Peran Standar)"
+        subtitle="Pilih peran enterprise untuk mengaudit akses menu navigasi, kapabilitas izin, dan aturan Resource × Action."
         action={
           <div className="w-64">
             <SelectInput
-              aria-label="Inspect RBAC Role"
+              aria-label="Inspeksi Role RBAC"
               value={previewRole}
               options={ROLE_CODES.map((code) => ({
                 value: code,
@@ -212,7 +212,7 @@ export function UsersRolesView() {
           <span>{activeDef.description}</span>
           <span className="mx-2 text-ink-muted">·</span>
           <span className="font-mono tabular-nums text-accent">
-            {activeDef.permissions.length} / {ALL_PERMISSIONS.length} permissions granted
+            {activeDef.permissions.length} / {ALL_PERMISSIONS.length} izin diberikan
           </span>
         </div>
 
@@ -221,13 +221,13 @@ export function UsersRolesView() {
             <thead>
               <tr className="border-b border-subtle bg-elevated/60">
                 <th className="py-2.5 px-3.5 text-xs font-medium text-ink-secondary">
-                  Permission Code
+                  Kode Izin
                 </th>
                 <th className="py-2.5 px-3.5 text-xs font-medium text-ink-secondary">
-                  Selected Role Access
+                  Hak Akses Role Terpilih
                 </th>
                 <th className="py-2.5 px-3.5 text-xs font-medium text-ink-secondary text-right">
-                  Roles Granted
+                  Cakupan Role
                 </th>
               </tr>
             </thead>
@@ -242,7 +242,7 @@ export function UsersRolesView() {
                     </td>
                     <td className="py-2.5 px-3.5 text-xs">
                       <span className={allowed ? 'text-positive font-medium' : 'text-ink-muted'}>
-                        {allowed ? 'Granted' : 'Denied'}
+                        {allowed ? 'Diizinkan' : 'Ditolak'}
                       </span>
                     </td>
                     <td className="py-2.5 px-3.5 text-xs text-right font-mono tabular-nums text-ink-secondary">
@@ -257,8 +257,8 @@ export function UsersRolesView() {
       </SurfacePanel>
 
       <SurfacePanel
-        title="PRD Section 4.2 Resource × Action Governance Matrix"
-        subtitle={`Live enforcement evaluation for ${activeDef.label} (Auditor strictly limited to view and export).`}
+        title="Matriks Tata Kelola Resource × Action"
+        subtitle={`Evaluasi penegakan izin aktual untuk ${activeDef.label} (Auditor hanya memiliki akses view dan export).`}
       >
         <div className="w-full overflow-x-auto border border-subtle rounded-md">
           <table className="w-full border-collapse text-left">
@@ -286,7 +286,7 @@ export function UsersRolesView() {
                     return (
                       <td key={action} className="py-2 px-2.5 text-center text-xs font-mono">
                         <span className={allowed ? 'text-positive font-semibold' : 'text-ink-muted'}>
-                          {allowed ? 'Allow' : '—'}
+                          {allowed ? 'Ya' : '—'}
                         </span>
                       </td>
                     );

@@ -56,7 +56,7 @@ export function IndustryBenchmarkView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Industry Benchmark Intelligence" subtitle="Memuat katalog benchmark...">
+      <SurfacePanel title="Benchmark Industri Terverifikasi" subtitle="Memuat katalog benchmark...">
         <TableSkeleton rows={4} columns={5} />
       </SurfacePanel>
     );
@@ -131,8 +131,8 @@ export function IndustryBenchmarkView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Industry Benchmark Intelligence (20 Sektor · Zero Fabricated Data)"
-        subtitle="Sistem melarang keras angka benchmark fiktif. Jika belum ada sumber eksternal/internal terverifikasi, status eksplisit 'Benchmark Data Unavailable' ditampilkan."
+        title="Intelijen Benchmark Industri (20 Sektor · Data Terverifikasi)"
+        subtitle="Sistem melarang keras angka benchmark fiktif. Jika belum ada sumber eksternal/internal terverifikasi, status eksplisit 'Data Benchmark Tidak Tersedia' ditampilkan."
         action={
           <SelectInput
             aria-label="Pilih Sektor Industri"
@@ -155,7 +155,7 @@ export function IndustryBenchmarkView() {
 
         {comparisons.length === 0 ? (
           <div className="mb-6">
-            <Alert tone="warning" title={`Benchmark Data Unavailable — ${industry}`}>
+            <Alert tone="warning" title={`Data Benchmark Belum Tersedia — ${industry}`}>
               Belum terdapat data benchmark terverifikasi (laporan keuangan publik, data asosiasi, atau dataset terunggah) untuk sektor{' '}
               <strong>{industry}</strong>. Masukkan data benchmark bersumber resmi di bawah untuk memulai komparasi.
             </Alert>
@@ -187,12 +187,12 @@ export function IndustryBenchmarkView() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
               <TextInput
-                label="Source Name (Wajib)"
+                label="Nama Sumber / Source Name (Wajib)"
                 value={sourceName}
                 onChange={(e) => setSourceName(e.target.value)}
                 placeholder="Misal: IDX Sektor Industri Dasar FY2025 / BPS"
               />
-              <TextInput label="Publication Date (YYYY-MM-DD)" value={publicationDate} onChange={(e) => setPublicationDate(e.target.value)} />
+              <TextInput label="Tanggal Publikasi (YYYY-MM-DD)" value={publicationDate} onChange={(e) => setPublicationDate(e.target.value)} />
               <SelectInput
                 label="Tipe Sumber / Kualitas Data"
                 value={isInternal ? 'INTERNAL_ANONYMIZED' : dataQuality}
@@ -202,18 +202,18 @@ export function IndustryBenchmarkView() {
                   setDataQuality(val);
                 }}
                 options={[
-                  { value: 'OFFICIAL', label: 'Official Regulator / BPS / BI' },
-                  { value: 'AUDITED_FILING', label: 'Audited Public Filings (BEI/SEC)' },
-                  { value: 'ASSOCIATION', label: 'Industry Association Report' },
-                  { value: 'RESEARCH', label: 'Verified Industry Research' },
-                  { value: 'INTERNAL_ANONYMIZED', label: 'Internal Historical Baseline (Explicitly Tagged)' },
+                  { value: 'OFFICIAL', label: 'Regulator Resmi / BPS / Bank Indonesia' },
+                  { value: 'AUDITED_FILING', label: 'Laporan Publik Teraudit (BEI / SEC)' },
+                  { value: 'ASSOCIATION', label: 'Laporan Asosiasi Industri' },
+                  { value: 'RESEARCH', label: 'Riset Industri Terverifikasi' },
+                  { value: 'INTERNAL_ANONYMIZED', label: 'Baseline Historis Internal (Explicit Tag)' },
                 ]}
               />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
               <TextInput label="Geografi" value={geography} onChange={(e) => setGeography(e.target.value)} />
               <TextInput label="Ukuran Perusahaan" value={companySize} onChange={(e) => setCompanySize(e.target.value)} />
-              <TextInput label="Source URL (Opsional)" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} />
+              <TextInput label="URL Sumber (Opsional)" value={sourceUrl} onChange={(e) => setSourceUrl(e.target.value)} />
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
               <TextInput label="Metodologi" value={methodology} onChange={(e) => setMethodology(e.target.value)} />

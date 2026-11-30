@@ -11,7 +11,7 @@ export function PlannedModuleView({ item }: { item: NavItemConfig }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-1">
         <p className="text-xs text-ink-secondary">
-          {item.groupLabel} · {item.phaseTarget} Roadmap
+          {item.groupLabel} · Roadmap {item.phaseTarget}
         </p>
         <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
           {item.label}
@@ -21,35 +21,35 @@ export function PlannedModuleView({ item }: { item: NavItemConfig }) {
         </p>
       </div>
 
-      <Alert tone="info" title={`${item.phaseTarget} Development Status`}>
-        This module is intentionally scoped for <strong>{item.phaseTarget}</strong>. Per Phase 1 engineering governance, no synthetic financial figures or unbacked ledger tables are rendered prior to backend schema and calculation validation.
+      <Alert tone="info" title={`Status Pengembangan ${item.phaseTarget}`}>
+        Modul ini dijadwalkan khusus pada <strong>{item.phaseTarget}</strong>. Sesuai standar tata kelola teknis, sistem tidak menampilkan angka finansial fiktif sebelum skema database dan validasi kalkulasi siap sepenuhnya.
       </Alert>
 
       <SurfacePanel
-        title="Module Architecture Contract"
-        subtitle="Defined boundaries, access control, and database dependencies prepared in Phase 1."
+        title="Kontrak Arsitektur Modul"
+        subtitle="Batasan modul, kontrol akses RBAC, dan dependensi database yang telah disiapkan."
       >
         <dl className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
           <div>
-            <dt className="text-ink-muted font-medium">Required RBAC Permission</dt>
+            <dt className="text-ink-muted font-medium">Izin RBAC Diperlukan</dt>
             <dd className="mt-1 font-mono text-ink-primary">
               {item.requiredPermission}
               <span className="mx-1.5 text-ink-muted">·</span>
               <span className={hasRolePermission ? 'text-positive' : 'text-warning'}>
-                {hasRolePermission ? `Granted to ${effectiveRole}` : `Restricted for ${effectiveRole}`}
+                {hasRolePermission ? `Diizinkan untuk ${effectiveRole}` : `Dibatasi untuk ${effectiveRole}`}
               </span>
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted font-medium">Planned Data Dependencies</dt>
+            <dt className="text-ink-muted font-medium">Dependensi Data</dt>
             <dd className="mt-1 font-mono text-ink-primary">
               {item.dataDependencies.join(', ')}
             </dd>
           </div>
           <div>
-            <dt className="text-ink-muted font-medium">Financial Integrity Standard</dt>
+            <dt className="text-ink-muted font-medium">Standar Integritas Finansial</dt>
             <dd className="mt-1 text-ink-secondary">
-              Decimal-safe arithmetic · ISO 4217 currency · Multi-tenant RLS
+              Aritmetika Decimal-safe · ISO 4217 Currency · Multi-tenant RLS
             </dd>
           </div>
         </dl>

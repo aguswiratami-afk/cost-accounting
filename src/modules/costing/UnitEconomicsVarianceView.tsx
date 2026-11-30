@@ -185,8 +185,8 @@ export function UnitEconomicsVarianceView({
       const rows: VarianceRow[] = [
         {
           id: 'flex',
-          varianceName: 'Flexible Budget Cost Variance',
-          formulaNote: 'Actual Cost - (Fixed + Std VCu × Actual Units)',
+          varianceName: 'Varians Biaya Anggaran Fleksibel (Flexible Budget)',
+          formulaNote: 'Biaya Aktual - (Fixed + Std VCu × Unit Aktual)',
           amount: flex.flexibleBudgetVariance.amount,
           pctDisplay: calcVarianceWithPolarity({
             actual: actualCostTotal || '0',
@@ -198,16 +198,16 @@ export function UnitEconomicsVarianceView({
         },
         {
           id: 'rev-price',
-          varianceName: 'Selling Price Variance',
-          formulaNote: 'Actual Units × (Actual Price - Std Price)',
+          varianceName: 'Varians Harga Jual (Selling Price Variance)',
+          formulaNote: 'Unit Aktual × (Harga Aktual - Harga Standar)',
           amount: revPriceVar.amount,
           pctDisplay: '0.0000%',
           polarity: revPriceVar.polarity,
         },
         {
           id: 'rev-vol',
-          varianceName: 'Sales Volume Variance',
-          formulaNote: '(Actual Units - Budget Units) × Std Selling Price',
+          varianceName: 'Varians Volume Penjualan (Sales Volume Variance)',
+          formulaNote: '(Unit Aktual - Unit Anggaran) × Harga Jual Standar',
           amount: revVolVar.amount,
           pctDisplay: calcVarianceWithPolarity({
             actual: actualUnits || '0',
@@ -219,8 +219,8 @@ export function UnitEconomicsVarianceView({
         },
         {
           id: 'mpv',
-          varianceName: 'Material Price Variance (MPV)',
-          formulaNote: 'AQ × (Actual Price - Standard Price)',
+          varianceName: 'Varians Harga Bahan Baku (Material Price · MPV)',
+          formulaNote: 'AQ × (Harga Aktual - Harga Standar)',
           amount: mpv.amount,
           pctDisplay: calcVarianceWithPolarity({
             actual: actualMatPrice || '0',
@@ -232,8 +232,8 @@ export function UnitEconomicsVarianceView({
         },
         {
           id: 'muv',
-          varianceName: 'Material Usage Variance (MUV)',
-          formulaNote: 'Standard Price × (AQ - SQ)',
+          varianceName: 'Varians Pemakaian Bahan Baku (Material Usage · MUV)',
+          formulaNote: 'Harga Standar × (AQ - SQ)',
           amount: muv.amount,
           pctDisplay: calcVarianceWithPolarity({
             actual: actualMatQty || '0',
@@ -245,8 +245,8 @@ export function UnitEconomicsVarianceView({
         },
         {
           id: 'lrv',
-          varianceName: 'Labor Rate Variance (LRV)',
-          formulaNote: 'Actual Hours × (AR - SR)',
+          varianceName: 'Varians Tarif Tenaga Kerja (Labor Rate · LRV)',
+          formulaNote: 'Jam Aktual × (Tarif Aktual - Tarif Standar)',
           amount: lrv.amount,
           pctDisplay: calcVarianceWithPolarity({
             actual: actualRate || '0',
@@ -258,8 +258,8 @@ export function UnitEconomicsVarianceView({
         },
         {
           id: 'lev',
-          varianceName: 'Labor Efficiency Variance (LEV)',
-          formulaNote: 'Standard Rate × (AH - SH)',
+          varianceName: 'Varians Efisiensi Tenaga Kerja (Labor Efficiency · LEV)',
+          formulaNote: 'Tarif Standar × (AH - SH)',
           amount: lev.amount,
           pctDisplay: calcVarianceWithPolarity({
             actual: actualHours || '0',
@@ -271,32 +271,32 @@ export function UnitEconomicsVarianceView({
         },
         {
           id: 'voh',
-          varianceName: 'Variable Overhead Spending Variance',
-          formulaNote: 'Actual VOH - (AH × Std VOH Rate)',
+          varianceName: 'Varians Belanja Variable Overhead (VOH Spending)',
+          formulaNote: 'VOH Aktual - (AH × Tarif VOH Standar)',
           amount: voh.amount,
           pctDisplay: '—',
           polarity: voh.polarity,
         },
         {
           id: 'foh-spend',
-          varianceName: 'Fixed Overhead Spending Variance',
-          formulaNote: 'Actual FOH - Budgeted FOH',
+          varianceName: 'Varians Belanja Fixed Overhead (FOH Spending)',
+          formulaNote: 'FOH Aktual - FOH Anggaran',
           amount: fohSpend.varianceAmount,
           pctDisplay: fohSpend.pctDisplay,
           polarity: fohSpend.polarity,
         },
         {
           id: 'foh-vol',
-          varianceName: 'Fixed Overhead Volume Variance',
-          formulaNote: 'Budgeted FOH - (SH Allowed × Std FOH Rate)',
+          varianceName: 'Varians Volume Fixed Overhead (FOH Volume)',
+          formulaNote: 'FOH Anggaran - (SH Diizinkan × Tarif FOH Standar)',
           amount: fohVol.amount,
           pctDisplay: '—',
           polarity: fohVol.polarity,
         },
         {
           id: 'zero-budget',
-          varianceName: 'Unbudgeted Line Safety Check (Budget = 0)',
-          formulaNote: 'Variance % = N/A when Budget = 0 (PRD 8.11)',
+          varianceName: 'Uji Proteksi Baris Tanpa Anggaran (Budget = 0)',
+          formulaNote: 'Varians % = N/A saat Budget = 0 (mencegah pembagian nol)',
           amount: zeroBudgetCheck.varianceAmount,
           pctDisplay: zeroBudgetCheck.pctDisplay,
           polarity: zeroBudgetCheck.polarity,
@@ -333,18 +333,18 @@ export function UnitEconomicsVarianceView({
   ]);
 
   const varianceColumns: DataColumn<VarianceRow>[] = [
-    { key: 'name', header: 'Variance Component', render: (r) => r.varianceName },
-    { key: 'formula', header: 'Formula Rule', render: (r) => <span className="font-mono text-xs text-ink-muted">{r.formulaNote}</span> },
+    { key: 'name', header: 'Komponen Varians', render: (r) => r.varianceName },
+    { key: 'formula', header: 'Aturan Formula', render: (r) => <span className="font-mono text-xs text-ink-muted">{r.formulaNote}</span> },
     {
       key: 'amount',
-      header: `Amount (${currency})`,
+      header: `Nominal (${currency})`,
       align: 'right',
       render: (r) => formatTabularNumber(r.amount, scale),
     },
-    { key: 'pct', header: 'Variance %', align: 'right', render: (r) => r.pctDisplay },
+    { key: 'pct', header: 'Varians %', align: 'right', render: (r) => r.pctDisplay },
     {
       key: 'polarity',
-      header: 'Polarity',
+      header: 'Polaritas',
       align: 'right',
       render: (r) => (
         <span
@@ -367,10 +367,10 @@ export function UnitEconomicsVarianceView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-            Unit Economics, Break-Even &amp; Variance Analysis
+            Unit Economics, Break-Even &amp; Analisis Varians
           </h1>
           <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-            CVP break-even feasibility, Margin of Safety, Operating Leverage, Flexible Budget bridge, and 6-variance standard cost decomposition.
+            Evaluasi kelayakan Break-Even Point (CVP), Margin of Safety, Operating Leverage, Flexible Budget bridge, serta dekomposisi 6-varians standard costing.
           </p>
         </div>
 
@@ -387,7 +387,7 @@ export function UnitEconomicsVarianceView({
             variant={activeTab === 'variance' ? 'primary' : 'secondary'}
             onClick={() => setActiveTab('variance')}
           >
-            Flexible Budget &amp; Variances
+            Flexible Budget &amp; Varians
           </Button>
         </div>
       </div>
@@ -395,8 +395,8 @@ export function UnitEconomicsVarianceView({
       {activeTab === 'unit-economics' && (
         <div className="space-y-6">
           <SurfacePanel
-            title="Cost-Volume-Profit (CVP) Model Inputs"
-            subtitle="Test unit pricing, fixed cost coverage, and target profit thresholds with decimal precision."
+            title="Parameter Model Cost-Volume-Profit (CVP)"
+            subtitle="Uji strategi harga jual per unit, kapasitas penyerapan fixed cost, dan target profit dengan presisi desimal."
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <TextInput
@@ -406,7 +406,7 @@ export function UnitEconomicsVarianceView({
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Selling Price / Unit (${currency})`}
+                label={`Harga Jual / Unit (${currency})`}
                 value={sellingPrice}
                 onChange={(e) => setSellingPrice(e.target.value)}
                 className="text-right font-mono tabular-nums"
@@ -418,7 +418,7 @@ export function UnitEconomicsVarianceView({
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label="Actual / Planned Units"
+                label="Volume Aktual / Rencana (Unit)"
                 value={actualUnits}
                 onChange={(e) => setActualUnits(e.target.value)}
                 className="text-right font-mono tabular-nums"
@@ -433,8 +433,8 @@ export function UnitEconomicsVarianceView({
           </SurfacePanel>
 
           {bep && !bep.feasible && (
-            <Alert tone="negative" title="Infeasible Break-Even Volume">
-              {bep.reason} Unit Contribution Margin is currently{' '}
+            <Alert tone="negative" title="Volume Break-Even Tidak Layak (Infeasible)">
+              {bep.reason} Unit Contribution Margin saat ini bernilai{' '}
               <span className="font-mono font-semibold">
                 {formatTabularNumber(bep.unitContributionMargin, scale)} {currency}
               </span>
@@ -445,7 +445,7 @@ export function UnitEconomicsVarianceView({
           {bep && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <SurfacePanel>
-                <p className="text-xs text-ink-secondary">Unit Contribution Margin</p>
+                <p className="text-xs text-ink-secondary">Margin Kontribusi / Unit</p>
                 <p
                   className={`text-lg font-semibold font-mono tabular-nums mt-1 ${
                     bep.feasible ? 'text-positive' : 'text-negative'
@@ -454,17 +454,17 @@ export function UnitEconomicsVarianceView({
                   {formatTabularNumber(bep.unitContributionMargin, scale)} {currency}
                 </p>
                 <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-                  CM Ratio: {bep.contributionMarginRatioPct ?? 'N/A'}%
+                  Rasio CM: {bep.contributionMarginRatioPct ?? 'N/A'}%
                 </p>
               </SurfacePanel>
 
               <SurfacePanel>
-                <p className="text-xs text-ink-secondary">Break-Even Volume</p>
+                <p className="text-xs text-ink-secondary">Volume Impas / Break-Even (BEP)</p>
                 <p className="text-lg font-semibold font-mono tabular-nums text-ink-primary mt-1">
-                  {bep.breakEvenUnits ? `${formatTabularNumber(bep.breakEvenUnits, 2)} units` : 'Infeasible'}
+                  {bep.breakEvenUnits ? `${formatTabularNumber(bep.breakEvenUnits, 2)} unit` : 'Tidak Layak'}
                 </p>
                 <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-                  BEP Sales: {bep.breakEvenRevenue ? `${formatTabularNumber(bep.breakEvenRevenue, scale)} ${currency}` : 'N/A'}
+                  Omzet BEP: {bep.breakEvenRevenue ? `${formatTabularNumber(bep.breakEvenRevenue, scale)} ${currency}` : 'N/A'}
                 </p>
               </SurfacePanel>
 
@@ -474,12 +474,12 @@ export function UnitEconomicsVarianceView({
                   {bep.marginOfSafetyRatioPct ? `${bep.marginOfSafetyRatioPct}%` : 'N/A'}
                 </p>
                 <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-                  Target Units: {bep.targetProfitUnits ? formatTabularNumber(bep.targetProfitUnits, 2) : 'N/A'}
+                  Target Volume: {bep.targetProfitUnits ? `${formatTabularNumber(bep.targetProfitUnits, 2)} unit` : 'N/A'}
                 </p>
               </SurfacePanel>
 
               <SurfacePanel>
-                <p className="text-xs text-ink-secondary">Full Cost / Unit &amp; DOL</p>
+                <p className="text-xs text-ink-secondary">Biaya Penuh (Full Cost) / Unit &amp; DOL</p>
                 <p className="text-lg font-semibold font-mono tabular-nums text-ink-primary mt-1">
                   {unitEconomicsMetrics?.unitCost
                     ? `${formatTabularNumber(unitEconomicsMetrics.unitCost, scale)} ${currency}`
@@ -499,119 +499,119 @@ export function UnitEconomicsVarianceView({
       {activeTab === 'variance' && (
         <div className="space-y-6">
           <SurfacePanel
-            title="Flexible Budget & Standard Cost Parameters"
-            subtitle="Budgeted vs Actual drivers across Materials, Labor, Variable OH, Fixed OH, and unbudgeted lines."
+            title="Parameter Flexible Budget & Standard Costing"
+            subtitle="Bandingkan driver anggaran vs aktual untuk Material, Tenaga Kerja, Variable OH, Fixed OH, hingga pos tanpa anggaran."
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <TextInput
-                label="Budget Volume (Units)"
+                label="Volume Anggaran (Unit)"
                 value={budgetUnits}
                 onChange={(e) => setBudgetUnits(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label="Actual Volume (Units)"
+                label="Volume Aktual (Unit)"
                 value={actualUnits}
                 onChange={(e) => setActualUnits(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Actual Total Cost (${currency})`}
+                label={`Total Biaya Aktual (${currency})`}
                 value={actualCostTotal}
                 onChange={(e) => setActualCostTotal(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label="Actual Mat Qty / Price"
+                label="Kuantitas Material Aktual (AQ)"
                 value={actualMatQty}
                 onChange={(e) => setActualMatQty(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Actual Mat Unit Price (${currency})`}
+                label={`Harga Material Aktual (${currency})`}
                 value={actualMatPrice}
                 onChange={(e) => setActualMatPrice(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label="Std Mat Qty"
+                label="Kuantitas Material Standar (SQ)"
                 value={stdMatQty}
                 onChange={(e) => setStdMatQty(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Std Mat Price (${currency})`}
+                label={`Harga Material Standar (${currency})`}
                 value={stdMatPrice}
                 onChange={(e) => setStdMatPrice(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label="Actual Labor Hours"
+                label="Jam Kerja Aktual (AH)"
                 value={actualHours}
                 onChange={(e) => setActualHours(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label="Std Labor Hours"
+                label="Jam Kerja Standar (SH)"
                 value={stdHours}
                 onChange={(e) => setStdHours(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Actual / Std Labor Rate`}
+                label={`Tarif Upah Aktual (${currency})`}
                 value={actualRate}
                 onChange={(e) => setActualRate(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Std Labor Rate (${currency})`}
+                label={`Tarif Upah Standar (${currency})`}
                 value={stdRate}
                 onChange={(e) => setStdRate(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Actual Variable OH (${currency})`}
+                label={`Variable OH Aktual (${currency})`}
                 value={actualVoh}
                 onChange={(e) => setActualVoh(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Std VOH Rate / Hr (${currency})`}
+                label={`Tarif VOH Standar / Jam (${currency})`}
                 value={stdVohRate}
                 onChange={(e) => setStdVohRate(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Actual / Budget Fixed OH`}
+                label={`Fixed OH Aktual (${currency})`}
                 value={actualFoh}
                 onChange={(e) => setActualFoh(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Budget Fixed OH (${currency})`}
+                label={`Anggaran Fixed OH (${currency})`}
                 value={budgetFoh}
                 onChange={(e) => setBudgetFoh(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Std FOH Rate / Hr`}
+                label={`Tarif FOH Standar / Jam (${currency})`}
                 value={stdFohRate}
                 onChange={(e) => setStdFohRate(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`Unbudgeted Actual (Budget=0)`}
+                label="Aktual Tanpa Anggaran (Budget=0)"
                 value={zeroBudgetProbeActual}
                 onChange={(e) => setZeroBudgetProbeActual(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <SelectInput
-                label="Unbudgeted Polarity Type"
+                label="Sifat Akun Unbudgeted"
                 value={zeroBudgetNature}
                 onChange={(e) => setZeroBudgetNature(e.target.value as 'COST' | 'REVENUE')}
                 options={[
-                  { value: 'COST', label: 'COST (Higher = Unfavorable)' },
-                  { value: 'REVENUE', label: 'REVENUE (Higher = Favorable)' },
+                  { value: 'COST', label: 'COST (Lebih Tinggi = Unfavorable)' },
+                  { value: 'REVENUE', label: 'REVENUE (Lebih Tinggi = Favorable)' },
                 ]}
               />
             </div>
@@ -621,19 +621,19 @@ export function UnitEconomicsVarianceView({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <SurfacePanel>
-                  <p className="text-xs text-ink-secondary">Static Budget Cost</p>
+                  <p className="text-xs text-ink-secondary">Anggaran Statis (Static Budget Cost)</p>
                   <p className="text-lg font-semibold font-mono tabular-nums text-ink-primary mt-1">
                     {formatTabularNumber(varianceSummary.flex.staticBudgetCost, scale)} {currency}
                   </p>
                 </SurfacePanel>
                 <SurfacePanel>
-                  <p className="text-xs text-ink-secondary">Flexible Budget Allowance</p>
+                  <p className="text-xs text-ink-secondary">Batas Anggaran Fleksibel (Flexible Budget)</p>
                   <p className="text-lg font-semibold font-mono tabular-nums text-accent mt-1">
                     {formatTabularNumber(varianceSummary.flex.flexibleBudgetCost, scale)} {currency}
                   </p>
                 </SurfacePanel>
                 <SurfacePanel>
-                  <p className="text-xs text-ink-secondary">Risk Priority Score (6-Factor)</p>
+                  <p className="text-xs text-ink-secondary">Risk Priority Score (6-Faktor)</p>
                   <p className="text-lg font-semibold font-mono tabular-nums text-warning mt-1">
                     {varianceSummary.rps.riskPriorityScore} · {varianceSummary.rps.severity}
                   </p>
@@ -641,8 +641,8 @@ export function UnitEconomicsVarianceView({
               </div>
 
               <SurfacePanel
-                title="Standard Cost & Flexible Budget Variance Table"
-                subtitle="Consistent polarity disclosure (FAVORABLE / UNFAVORABLE / NEUTRAL) and explicit N/A when budget = 0."
+                title="Tabel Varians Standard Cost & Flexible Budget"
+                subtitle="Keterbukaan polaritas konsisten (FAVORABLE / UNFAVORABLE / NEUTRAL) serta indikator N/A saat anggaran bernilai nol."
               >
                 <DataTable
                   columns={varianceColumns}

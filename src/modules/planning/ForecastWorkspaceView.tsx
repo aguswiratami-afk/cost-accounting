@@ -15,15 +15,15 @@ import { downloadCsvFile, useWorkspaceBundles } from '../shared/useWorkspaceBund
 import { useAppSession } from '../../contexts/AppSessionContext.tsx';
 
 const FORECAST_METHODS: Array<{ value: ForecastMethod; label: string }> = [
-  { value: 'HISTORICAL_AVERAGE', label: '1. Historical Average' },
-  { value: 'MOVING_AVERAGE', label: '2. Moving Average' },
-  { value: 'WEIGHTED_MOVING_AVERAGE', label: '3. Weighted Moving Average' },
+  { value: 'HISTORICAL_AVERAGE', label: '1. Rata-Rata Historis (Historical Average)' },
+  { value: 'MOVING_AVERAGE', label: '2. Moving Average (Rata-Rata Bergerak)' },
+  { value: 'WEIGHTED_MOVING_AVERAGE', label: '3. Weighted Moving Average (Berbobot)' },
   { value: 'EXPONENTIAL_SMOOTHING', label: '4. Exponential Smoothing' },
-  { value: 'LINEAR_TREND', label: '5. Linear Trend / Regression' },
-  { value: 'SEASONAL', label: '6. Seasonal Forecast' },
-  { value: 'DRIVER_BASED', label: '7. Driver-Based Forecast' },
-  { value: 'MANAGEMENT_ASSUMPTION', label: '8. Management Assumption' },
-  { value: 'SCENARIO_BASED', label: '9. Scenario-Based Forecast' },
+  { value: 'LINEAR_TREND', label: '5. Tren Linear / Regresi' },
+  { value: 'SEASONAL', label: '6. Proyeksi Musiman (Seasonal)' },
+  { value: 'DRIVER_BASED', label: '7. Proyeksi Berbasis Driver (Driver-Based)' },
+  { value: 'MANAGEMENT_ASSUMPTION', label: '8. Asumsi Manajemen' },
+  { value: 'SCENARIO_BASED', label: '9. Proyeksi Berbasis Skenario' },
 ];
 
 export function ForecastWorkspaceView() {
@@ -67,7 +67,7 @@ export function ForecastWorkspaceView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Rolling Forecast & Accuracy Engine" subtitle="Memuat proyeksi rolling forecast...">
+      <SurfacePanel title="Mesin Rolling Forecast & Akurasi Proyeksi" subtitle="Memuat proyeksi rolling forecast...">
         <TableSkeleton rows={5} columns={5} />
       </SurfacePanel>
     );
@@ -164,8 +164,8 @@ export function ForecastWorkspaceView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Rolling Forecast & Cashflow Projection Engine"
-        subtitle="Proyeksi multi-metode (9 model statistik & driver-based) terpisah tegas dari data Aktual dengan pelacakan MAE, MAPE, WAPE, dan Bias."
+        title="Proyeksi Rolling Forecast & Arus Kas"
+        subtitle="Proyeksi multi-metode (9 model statistik & driver-based) terpisah tegas dari data Aktual dengan pelacakan akurasi MAE, MAPE, WAPE, dan Bias."
         action={
           <div className="flex flex-wrap gap-2">
             <SelectInput
@@ -196,13 +196,13 @@ export function ForecastWorkspaceView() {
       >
         <div className="flex flex-wrap gap-2 border-b border-subtle pb-4 mb-4">
           <Button size="sm" variant={tab === 'builder' ? 'primary' : 'secondary'} onClick={() => setTab('builder')}>
-            Rolling Forecast Builder (9 Metode)
+            Penyusun Rolling Forecast (9 Metode)
           </Button>
           <Button size="sm" variant={tab === 'comparison' ? 'primary' : 'secondary'} onClick={() => setTab('comparison')}>
-            Perbandingan Versi Forecast &amp; Cashflow
+            Perbandingan Versi &amp; Arus Kas
           </Button>
           <Button size="sm" variant={tab === 'accuracy' ? 'primary' : 'secondary'} onClick={() => setTab('accuracy')}>
-            Forecast Accuracy (MAE / MAPE / WAPE / Bias)
+            Akurasi Forecast (MAE / MAPE / WAPE / Bias)
           </Button>
         </div>
 
@@ -281,7 +281,7 @@ export function ForecastWorkspaceView() {
                   <TextInput label="Seri Aktual Historis Biaya (dipisah koma)" value={histCost} onChange={(e) => setHistCost(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
-                  <TextInput label={`Opening Cash (${currency})`} value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} />
+                  <TextInput label={`Kas Awal / Opening Cash (${currency})`} value={openingCash} onChange={(e) => setOpeningCash(e.target.value)} />
                   <TextInput label="Alpha Exp Smoothing (0..1)" value={alpha} onChange={(e) => setAlpha(e.target.value)} />
                   <TextInput label="Window Moving Avg" value={maWindow} onChange={(e) => setMaWindow(e.target.value)} />
                   <TextInput label="Pertumbuhan / Bulan (%)" value={mgmtGrowth} onChange={(e) => setMgmtGrowth(e.target.value)} />

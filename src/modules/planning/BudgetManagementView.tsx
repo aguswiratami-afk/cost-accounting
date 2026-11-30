@@ -143,7 +143,7 @@ export function BudgetManagementView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Budget Management & Planning" subtitle="Memuat data anggaran dan transaksi aktual...">
+      <SurfacePanel title="Manajemen Anggaran & Perencanaan" subtitle="Memuat data anggaran dan transaksi aktual...">
         <TableSkeleton rows={5} columns={5} />
       </SurfacePanel>
     );
@@ -385,7 +385,7 @@ export function BudgetManagementView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Budget Management, Planning & Budget vs Actual"
+        title="Manajemen Anggaran, Perencanaan & Budget vs Actual"
         subtitle="Penyusunan anggaran multi-metode (Driver/ZBB/Incremental/ABC/Flexible), alokasi pool, kontrol workflow SoD, dan evaluasi varians realisasi ledger."
         action={
           <div className="flex flex-wrap gap-2">
@@ -415,11 +415,11 @@ export function BudgetManagementView() {
       >
         <div className="flex flex-wrap gap-2 border-b border-subtle pb-4 mb-4">
           {[
-            { id: 'overview-bva', label: 'Budget vs Actual & Dashboard' },
-            { id: 'planner', label: 'Budget Planner & Versi' },
+            { id: 'overview-bva', label: 'Budget vs Actual & Ringkasan' },
+            { id: 'planner', label: 'Perencana Anggaran & Versi' },
             { id: 'allocation', label: 'Alokasi & Rekonsiliasi' },
-            { id: 'workflow', label: 'Approval Workflow & Audit' },
-            { id: 'ai-assistant', label: 'AI Budget Assistant' },
+            { id: 'workflow', label: 'Alur Persetujuan & Audit' },
+            { id: 'ai-assistant', label: 'Asisten Anggaran AI' },
           ].map((t) => (
             <Button
               key={t.id}
@@ -494,7 +494,7 @@ export function BudgetManagementView() {
                   )
                 }
               >
-                Export BvA CSV
+                Export CSV BvA
               </Button>
             </div>
 
@@ -507,38 +507,38 @@ export function BudgetManagementView() {
             />
 
             <SurfacePanel
-              title="Flexible Budget & Static Volume Variance Calculator"
+              title="Kalkulator Anggaran Fleksibel (Flexible Budget) & Varians Volume"
               subtitle="Menyesuaikan budget variabel secara otomatis terhadap volume produksi/penjualan aktual."
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
                 <TextInput label="Budget Fixed Cost" value={flexFixed} onChange={(e) => setFlexFixed(e.target.value)} />
                 <TextInput label="Std Variable Cost/Unit" value={flexVarPerUnit} onChange={(e) => setFlexVarPerUnit(e.target.value)} />
-                <TextInput label="Budget Units" value={flexBudUnits} onChange={(e) => setFlexBudUnits(e.target.value)} />
-                <TextInput label="Actual Units" value={flexActUnits} onChange={(e) => setFlexActUnits(e.target.value)} />
-                <TextInput label="Actual Total Cost" value={flexActCost} onChange={(e) => setFlexActCost(e.target.value)} />
+                <TextInput label="Unit Anggaran" value={flexBudUnits} onChange={(e) => setFlexBudUnits(e.target.value)} />
+                <TextInput label="Unit Aktual" value={flexActUnits} onChange={(e) => setFlexActUnits(e.target.value)} />
+                <TextInput label="Total Biaya Aktual" value={flexActCost} onChange={(e) => setFlexActCost(e.target.value)} />
               </div>
               {flexibleSnapshot && (
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                   <div className="rounded border border-subtle p-3">
-                    <p className="text-ink-secondary">Static Budget Cost</p>
+                    <p className="text-ink-secondary">Anggaran Statis (Static Budget)</p>
                     <p className="font-mono font-semibold text-ink-primary mt-1">
                       {formatTabularNumber(flexibleSnapshot.staticBudgetCost, scale)} {currency}
                     </p>
                   </div>
                   <div className="rounded border border-subtle p-3">
-                    <p className="text-ink-secondary">Flexible Budget (at Actual Units)</p>
+                    <p className="text-ink-secondary">Flexible Budget (pada Unit Aktual)</p>
                     <p className="font-mono font-semibold text-ink-primary mt-1">
                       {formatTabularNumber(flexibleSnapshot.flexibleBudgetCost, scale)} {currency}
                     </p>
                   </div>
                   <div className="rounded border border-subtle p-3">
-                    <p className="text-ink-secondary">Flexible Budget Variance</p>
+                    <p className="text-ink-secondary">Varians Flexible Budget</p>
                     <p className={`font-mono font-semibold mt-1 ${flexibleSnapshot.flexibleBudgetVariance.polarity === 'FAVORABLE' ? 'text-positive' : 'text-negative'}`}>
                       {formatTabularNumber(flexibleSnapshot.flexibleBudgetVariance.amount, scale)} ({flexibleSnapshot.flexibleBudgetVariance.polarity})
                     </p>
                   </div>
                   <div className="rounded border border-subtle p-3">
-                    <p className="text-ink-secondary">Volume Cost Variance</p>
+                    <p className="text-ink-secondary">Varians Volume Biaya</p>
                     <p className="font-mono font-semibold text-ink-primary mt-1">
                       {formatTabularNumber(flexibleSnapshot.salesVolumeCostVariance.amount, scale)} ({flexibleSnapshot.salesVolumeCostVariance.polarity})
                     </p>

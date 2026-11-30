@@ -230,10 +230,10 @@ export function TransactionEntryDrawer({
   };
 
   return (
-    <Modal isOpen={isOpen} title="Record Financial Transaction" onClose={onClose}>
+    <Modal isOpen={isOpen} title="Catat Transaksi Keuangan Baru" onClose={onClose}>
       <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
         {errorMsg && (
-          <Alert tone="negative" title="Validation Failed">
+          <Alert tone="negative" title="Validasi Gagal">
             {errorMsg}
           </Alert>
         )}
@@ -243,14 +243,14 @@ export function TransactionEntryDrawer({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <TextInput
                 id="tx-number"
-                label="Transaction Number"
+                label="Nomor Transaksi"
                 value={transactionNumber}
                 onChange={(e) => setTransactionNumber(e.target.value)}
                 required
               />
               <SelectInput
                 id="tx-classification"
-                label="Transaction Classification"
+                label="Klasifikasi Transaksi"
                 value={classificationCode}
                 onChange={(e) => setClassificationCode(e.target.value)}
                 options={catalog.classifications.map((c) => ({
@@ -260,7 +260,7 @@ export function TransactionEntryDrawer({
               />
               <SelectInput
                 id="tx-period"
-                label="Accounting Period"
+                label="Periode Akuntansi"
                 value={accountingPeriodId}
                 onChange={(e) => setAccountingPeriodId(e.target.value)}
                 options={catalog.periods.map((p) => ({
@@ -270,7 +270,7 @@ export function TransactionEntryDrawer({
               />
               <TextInput
                 id="tx-date"
-                label="Transaction Date"
+                label="Tanggal Transaksi"
                 type="date"
                 value={transactionDate}
                 onChange={(e) => setTransactionDate(e.target.value)}
@@ -279,8 +279,8 @@ export function TransactionEntryDrawer({
 
             <TextInput
               id="tx-description"
-              label="Description / Business Purpose"
-              placeholder="e.g., Raw material batch #204 for Surabaya Plant"
+              label="Deskripsi / Tujuan Bisnis"
+              placeholder="Contoh: Pembelian bahan baku batch #204 untuk Pabrik Surabaya"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -288,28 +288,28 @@ export function TransactionEntryDrawer({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <SelectInput
                 id="tx-currency"
-                label="Currency"
+                label="Mata Uang"
                 value={currencyCode}
                 onChange={(e) => handleCurrencyChange(e.target.value)}
                 options={['IDR', 'USD', 'SGD', 'EUR', 'JPY'].map((c) => ({ value: c, label: c }))}
               />
               <TextInput
                 id="tx-fx-rate"
-                label={`FX Rate to ${catalog.functionalCurrency}`}
+                label={`Kurs FX ke ${catalog.functionalCurrency}`}
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(e.target.value)}
                 className="text-right font-mono tabular-nums"
               />
               <SelectInput
                 id="tx-payment-status"
-                label="Payment Status"
+                label="Status Pembayaran"
                 value={paymentStatus}
                 onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
                 options={[
-                  { value: 'UNPAID', label: 'Unpaid' },
-                  { value: 'PARTIAL', label: 'Partial' },
-                  { value: 'PAID', label: 'Paid' },
-                  { value: 'OVERDUE', label: 'Overdue' },
+                  { value: 'UNPAID', label: 'Belum Dibayar (Unpaid)' },
+                  { value: 'PARTIAL', label: 'Sebagian (Partial)' },
+                  { value: 'PAID', label: 'Lunas (Paid)' },
+                  { value: 'OVERDUE', label: 'Jatuh Tempo (Overdue)' },
                 ]}
               />
             </div>
@@ -317,21 +317,21 @@ export function TransactionEntryDrawer({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <SelectInput
                 id="tx-branch"
-                label="Branch"
+                label="Cabang (Branch)"
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '— Tidak Ada —' },
                   ...catalog.branches.map((b) => ({ value: b.id, label: b.name })),
                 ]}
               />
               <SelectInput
                 id="tx-dept"
-                label="Department"
+                label="Departemen"
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '— Tidak Ada —' },
                   ...catalog.departments.map((dept) => ({ value: dept.id, label: dept.name })),
                 ]}
               />
@@ -341,7 +341,7 @@ export function TransactionEntryDrawer({
                 value={costCenterId}
                 onChange={(e) => setCostCenterId(e.target.value)}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '— Tidak Ada —' },
                   ...catalog.costCenters.map((cc) => ({ value: cc.id, label: cc.name })),
                 ]}
               />
@@ -350,31 +350,31 @@ export function TransactionEntryDrawer({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <SelectInput
                 id="tx-project"
-                label="Project (Optional)"
+                label="Proyek (Opsional)"
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '— Tidak Ada —' },
                   ...catalog.projects.map((p) => ({ value: p.id, label: p.name })),
                 ]}
               />
               <SelectInput
                 id="tx-customer"
-                label="Customer (Optional)"
+                label="Pelanggan (Opsional)"
                 value={customerId}
                 onChange={(e) => setCustomerId(e.target.value)}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '— Tidak Ada —' },
                   ...catalog.customers.map((c) => ({ value: c.id, label: c.name })),
                 ]}
               />
               <SelectInput
                 id="tx-vendor"
-                label="Vendor (Optional)"
+                label="Pemasok / Vendor (Opsional)"
                 value={vendorId}
                 onChange={(e) => setVendorId(e.target.value)}
                 options={[
-                  { value: '', label: '— None —' },
+                  { value: '', label: '— Tidak Ada —' },
                   ...catalog.vendors.map((v) => ({ value: v.id, label: v.name })),
                 ]}
               />
@@ -383,11 +383,11 @@ export function TransactionEntryDrawer({
             <div className="border-t border-subtle pt-3 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-ink-primary">
-                  Transaction Line Items ({lines.length})
+                  Item Baris Transaksi ({lines.length})
                 </span>
                 <Button size="sm" variant="secondary" onClick={addLine}>
                   <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  Add Line
+                  Tambah Baris
                 </Button>
               </div>
 
@@ -397,7 +397,7 @@ export function TransactionEntryDrawer({
                   className="p-3 rounded-md border border-subtle bg-elevated/30 space-y-2.5"
                 >
                   <div className="flex items-center justify-between text-xs text-ink-secondary">
-                    <span className="font-mono">Line #{index + 1}</span>
+                    <span className="font-mono">Baris #{index + 1}</span>
                     {lines.length > 1 && (
                       <button
                         type="button"
@@ -405,20 +405,20 @@ export function TransactionEntryDrawer({
                         className="text-negative hover:underline inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        Remove
+                        Hapus
                       </button>
                     )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <SelectInput
-                      label="Account / COA Mapping"
+                      label="Akun / Pemetaan COA"
                       value={line.accountId}
                       onChange={(e) => updateLine(line.key, { accountId: e.target.value })}
                       options={catalog.accounts.map((a) => ({ value: a.id, label: a.name }))}
                     />
                     <TextInput
-                      label="Unit of Measure"
+                      label="Satuan (Unit of Measure)"
                       value={line.unitOfMeasure}
                       onChange={(e) => updateLine(line.key, { unitOfMeasure: e.target.value })}
                     />
@@ -426,7 +426,7 @@ export function TransactionEntryDrawer({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <SelectInput
-                      label="Line Cost Behavior Axis"
+                      label="Sumbu Perilaku Biaya (Cost Behavior)"
                       value={line.costBehaviorOverride}
                       onChange={(e) =>
                         updateLine(line.key, {
@@ -436,7 +436,7 @@ export function TransactionEntryDrawer({
                       options={[
                         {
                           value: '',
-                          label: `Default (${classMeta?.defaultCostBehavior ?? 'FIXED'})`,
+                          label: `Bawaan (${classMeta?.defaultCostBehavior ?? 'FIXED'})`,
                         },
                         { value: 'FIXED', label: 'Fixed' },
                         { value: 'VARIABLE', label: 'Variable' },
@@ -444,7 +444,7 @@ export function TransactionEntryDrawer({
                       ]}
                     />
                     <SelectInput
-                      label="Line Directness Axis"
+                      label="Sumbu Keterlacakan (Directness)"
                       value={line.directnessOverride}
                       onChange={(e) =>
                         updateLine(line.key, {
@@ -454,7 +454,7 @@ export function TransactionEntryDrawer({
                       options={[
                         {
                           value: '',
-                          label: `Default (${classMeta?.defaultDirectness ?? 'INDIRECT'})`,
+                          label: `Bawaan (${classMeta?.defaultDirectness ?? 'INDIRECT'})`,
                         },
                         { value: 'DIRECT', label: 'Direct (Traceable)' },
                         { value: 'INDIRECT', label: 'Indirect (Pool / Shared)' },
@@ -464,33 +464,33 @@ export function TransactionEntryDrawer({
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <TextInput
-                      label="Quantity"
+                      label="Kuantitas"
                       value={line.quantity}
                       onChange={(e) => updateLine(line.key, { quantity: e.target.value })}
                       className="text-right font-mono tabular-nums"
                     />
                     <CurrencyInput
                       currency={currencyCode}
-                      label="Unit Price"
+                      label="Harga Satuan"
                       value={line.unitPrice}
                       onChange={(e) => updateLine(line.key, { unitPrice: e.target.value })}
                     />
                     <CurrencyInput
                       currency={currencyCode}
-                      label="Discount"
+                      label="Diskon"
                       value={line.discountAmount}
                       onChange={(e) => updateLine(line.key, { discountAmount: e.target.value })}
                     />
                     <CurrencyInput
                       currency={currencyCode}
-                      label="Tax"
+                      label="Pajak"
                       value={line.taxAmount}
                       onChange={(e) => updateLine(line.key, { taxAmount: e.target.value })}
                     />
                   </div>
 
                   <div className="flex items-center justify-between text-xs text-ink-secondary pt-1">
-                    <span>Line Net Total ({currencyCode})</span>
+                    <span>Total Net Baris ({currencyCode})</span>
                     <span className="font-mono tabular-nums font-semibold text-ink-primary">
                       {formatTabularNumber(computeLineNet(line), currencyCode === 'IDR' || currencyCode === 'JPY' ? 0 : 2)}
                     </span>
@@ -502,7 +502,7 @@ export function TransactionEntryDrawer({
             <div className="border-t border-subtle pt-3 flex flex-col gap-2">
               <label className="text-xs font-medium text-ink-secondary inline-flex items-center gap-2">
                 <FileUp className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-                Supporting Document Attachment (Private Storage · Max 10 MB · PDF/Image/CSV/Excel)
+                Lampiran Dokumen Pendukung (Private Storage · Maks 10 MB · PDF/Gambar/CSV/Excel)
               </label>
               <input
                 type="file"
@@ -533,7 +533,7 @@ export function TransactionEntryDrawer({
               />
               {attachments.length > 0 && (
                 <p className="text-xs text-ink-muted">
-                  Attached ({attachments.length}): {attachments.map((a) => `${a.fileName} (${Math.ceil(a.sizeBytes / 1024)} KB)`).join(', ')}
+                  Terlampir ({attachments.length}): {attachments.map((a) => `${a.fileName} (${Math.ceil(a.sizeBytes / 1024)} KB)`).join(', ')}
                 </p>
               )}
 
@@ -543,34 +543,34 @@ export function TransactionEntryDrawer({
                   checked={offlineModeEntry}
                   onChange={(e) => setOfflineModeEntry(e.target.checked)}
                 />
-                Queue via Offline Sync Outbox (draft stays unposted until server-side posting)
+                Antrekan via Offline Sync Outbox (draft tetap unposted hingga diposting di server)
               </label>
             </div>
           </div>
         ) : (
           <div className="space-y-3 border border-subtle rounded-md p-4 bg-elevated/30 text-xs">
-            <p className="font-semibold text-ink-primary">Pre-Save Financial Verification Preview</p>
+            <p className="font-semibold text-ink-primary">Pratinjau Verifikasi Finansial Pra-Simpan</p>
             <div className="grid grid-cols-2 gap-y-2 gap-x-4">
-              <span className="text-ink-secondary">Transaction Number</span>
+              <span className="text-ink-secondary">Nomor Transaksi</span>
               <span className="font-mono text-ink-primary">{transactionNumber}</span>
-              <span className="text-ink-secondary">Classification</span>
+              <span className="text-ink-secondary">Klasifikasi</span>
               <span className="text-ink-primary">
                 {classMeta?.name} · {classMeta?.defaultCostBehavior} · {classMeta?.defaultDirectness}
               </span>
-              <span className="text-ink-secondary">Transaction Date</span>
+              <span className="text-ink-secondary">Tanggal Transaksi</span>
               <span className="font-mono text-ink-primary">{transactionDate}</span>
               <span className="text-ink-secondary">Gross ({currencyCode})</span>
               <span className="font-mono tabular-nums text-right text-ink-primary">{totals.grossAmount}</span>
-              <span className="text-ink-secondary">Discount ({currencyCode})</span>
+              <span className="text-ink-secondary">Diskon ({currencyCode})</span>
               <span className="font-mono tabular-nums text-right text-ink-primary">{totals.discountAmount}</span>
-              <span className="text-ink-secondary">Tax ({currencyCode})</span>
+              <span className="text-ink-secondary">Pajak ({currencyCode})</span>
               <span className="font-mono tabular-nums text-right text-ink-primary">{totals.taxAmount}</span>
-              <span className="text-ink-secondary font-semibold">Net Transaction Amount</span>
+              <span className="text-ink-secondary font-semibold">Nilai Net Transaksi</span>
               <span className="font-mono tabular-nums text-right font-semibold text-ink-primary">
                 {currencyCode} {totals.netAmount}
               </span>
               <span className="text-ink-secondary font-semibold">
-                Base Value ({catalog.functionalCurrency} @ {exchangeRate})
+                Nilai Dasar ({catalog.functionalCurrency} @ {exchangeRate})
               </span>
               <span className="font-mono tabular-nums text-right font-semibold text-accent">
                 {catalog.functionalCurrency} {totals.functionalAmount}
@@ -597,7 +597,7 @@ export function TransactionEntryDrawer({
 
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" onClick={() => setPreviewMode((v) => !v)}>
-              {previewMode ? 'Edit Fields' : 'Preview Before Save'}
+              {previewMode ? 'Ubah Isian' : 'Pratinjau Pra-Simpan'}
             </Button>
             <Button
               variant="secondary"
@@ -605,7 +605,7 @@ export function TransactionEntryDrawer({
               disabled={submitting || !totals.valid || !description.trim()}
               onClick={() => handleSave(false)}
             >
-              Save Draft
+              Simpan Draft
             </Button>
             <Button
               variant="primary"
@@ -613,7 +613,7 @@ export function TransactionEntryDrawer({
               disabled={submitting || !totals.valid || !description.trim()}
               onClick={() => handleSave(true)}
             >
-              Submit for Approval
+              Ajukan Approval
             </Button>
           </div>
         </div>

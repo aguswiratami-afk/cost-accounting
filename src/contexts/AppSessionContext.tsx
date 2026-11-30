@@ -24,6 +24,7 @@ import {
   type PublicPinUser,
 } from '../services/auth/pinAuthService.ts';
 import { indexedDbStore } from '../services/offline/indexedDbStore.ts';
+import { apiClient } from '../api/client.ts';
 
 interface AppSessionContextValue {
   supabaseConfigured: boolean;
@@ -189,6 +190,14 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
     };
   }, [supabaseConfigured, syncIdentityForSession, refreshPinUsers]);
 
+  // Keep API client authorization header synchronized with active app session state
+  useEffect(() => {
+    apiClient.setTokenProvider(() => session?.access_token ?? null);
+    return () => {
+      apiClient.setTokenProvider(undefined);
+    };
+  }, [session?.access_token]);
+
   const toPinAppError = (err: unknown): AppError => {
     if (err instanceof AppError) return err;
     const msg = err instanceof Error ? err.message : 'Autentikasi PIN gagal.';
@@ -297,6 +306,7 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
 
   const lockSession = () => {
     setAuthError(null);
+    apiClient.clearCredentials();
     pinAuthService.setActiveSessionUserId(null);
     setPinUser(null);
   };
@@ -458,6 +468,7 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
         await indexedDbStore.clearSensitiveOfflineData(uid);
       }
       pinAuthService.setActiveSessionUserId(null);
+      apiClient.clearCredentials();
       setPinUser(null);
       setSession(null);
       setUserProfile(null);

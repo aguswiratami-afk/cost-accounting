@@ -34,20 +34,20 @@ export const ALL_PERMISSIONS: readonly PermissionCode[] = [
 export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   SUPER_ADMIN: {
     code: 'SUPER_ADMIN',
-    label: 'Platform Super Admin',
-    description: 'Platform-wide governance administrator across tenant boundaries.',
+    label: 'Super Admin Platform',
+    description: 'Administrator tata kelola platform menyeluruh lintas tenant dan organisasi.',
     permissions: ALL_PERMISSIONS,
   },
   ORGANIZATION_OWNER: {
     code: 'ORGANIZATION_OWNER',
-    label: 'Organization Owner',
-    description: 'Ultimate tenant owner with full governance, IAM, and financial approval rights.',
+    label: 'Pemilik Organisasi (Owner)',
+    description: 'Pemilik utama tenant dengan kendali penuh atas tata kelola, IAM, dan persetujuan finansial.',
     permissions: ALL_PERMISSIONS,
   },
   ORGANIZATION_ADMIN: {
     code: 'ORGANIZATION_ADMIN',
-    label: 'Organization Admin',
-    description: 'Manages organization profile, users, roles, master data, and integrations.',
+    label: 'Admin Organisasi',
+    description: 'Mengelola profil organisasi, pengguna, peran RBAC, master data, dan integrasi API.',
     permissions: [
       'org:read',
       'org:manage',
@@ -60,8 +60,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   CFO_FINANCE_DIRECTOR: {
     code: 'CFO_FINANCE_DIRECTOR',
-    label: 'CFO / Finance Director',
-    description: 'Executive financial oversight, cross-entity reporting, and high-threshold approvals.',
+    label: 'CFO / Direktur Keuangan',
+    description: 'Pengawasan finansial eksekutif, pelaporan lintas entitas, dan persetujuan bernilai tinggi.',
     permissions: [
       'org:read',
       'org:manage',
@@ -79,8 +79,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   FINANCE_MANAGER: {
     code: 'FINANCE_MANAGER',
-    label: 'Finance Manager',
-    description: 'Owns financial reporting, ledger approvals, cost governance, and budgets.',
+    label: 'Manajer Keuangan (Finance Manager)',
+    description: 'Bertanggung jawab atas laporan keuangan, persetujuan ledger, tata kelola biaya, dan anggaran.',
     permissions: [
       'org:read',
       'master_data:read',
@@ -99,8 +99,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   COST_ACCOUNTANT: {
     code: 'COST_ACCOUNTANT',
-    label: 'Cost Accountant',
-    description: 'Models cost structures, cost centers, allocation engines, and unit economics.',
+    label: 'Akuntan Biaya (Cost Accountant)',
+    description: 'Menyusun struktur biaya, cost center, mesin alokasi biaya, dan analisis unit economics.',
     permissions: [
       'org:read',
       'master_data:read',
@@ -116,8 +116,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   FINANCIAL_ANALYST: {
     code: 'FINANCIAL_ANALYST',
-    label: 'FP&A / Financial Analyst',
-    description: 'Builds forecasts, variance analysis, scenarios, and BI intelligence.',
+    label: 'Analis FP&A / Keuangan',
+    description: 'Membangun proyeksi forecast, analisis varians, pemodelan skenario, dan intelijen BI.',
     permissions: [
       'org:read',
       'master_data:read',
@@ -131,8 +131,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   DEPARTMENT_MANAGER: {
     code: 'DEPARTMENT_MANAGER',
-    label: 'Department Manager',
-    description: 'Reviews department performance, budgets, and approves department-scoped entries.',
+    label: 'Manajer Departemen',
+    description: 'Meninjau kinerja anggaran departemen dan menyetujui transaksi di lingkup departemennya.',
     permissions: [
       'org:read',
       'master_data:read',
@@ -144,14 +144,14 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   OPERATIONAL_MANAGER: {
     code: 'OPERATIONAL_MANAGER',
-    label: 'Operations Manager',
-    description: 'Monitors operational cost drivers, production costs, and unit economics.',
+    label: 'Manajer Operasional',
+    description: 'Memantau cost driver operasional, biaya produksi, serta efisiensi unit economics.',
     permissions: ['org:read', 'master_data:read', 'costing:read', 'intelligence:read'],
   },
   DATA_API_MANAGER: {
     code: 'DATA_API_MANAGER',
-    label: 'Data / API Manager',
-    description: 'Manages API integration credentials, field mappings, and data ingestion pipelines.',
+    label: 'Manajer Data & API',
+    description: 'Mengelola kredensial integrasi REST API, pemetaan field, dan pipeline sinkronisasi data.',
     permissions: [
       'org:read',
       'master_data:read',
@@ -164,8 +164,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   AUDITOR: {
     code: 'AUDITOR',
-    label: 'Internal Auditor',
-    description: 'Independent read-only inspection and export of ledgers, calculations, and audit trails.',
+    label: 'Auditor Internal',
+    description: 'Pemeriksaan dan ekspor independen (read-only) atas ledger, kalkulasi, dan jejak audit.',
     permissions: [
       'org:read',
       'master_data:read',
@@ -178,8 +178,8 @@ export const ROLE_DEFINITIONS: Record<RoleCode, RoleDefinition> = {
   },
   VIEWER: {
     code: 'VIEWER',
-    label: 'Viewer',
-    description: 'Read-only executive overview visibility within authorized scope.',
+    label: 'Pemantau (Viewer)',
+    description: 'Akses baca ringkasan eksekutif dan indikator BI sesuai cakupan wewenang.',
     permissions: ['org:read', 'intelligence:read'],
   },
 };

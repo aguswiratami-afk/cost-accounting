@@ -64,7 +64,7 @@ export function ScenariosSimulationView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Scenario Planning & Monte Carlo Simulation" subtitle="Memuat model skenario...">
+      <SurfacePanel title="Pemodelan Skenario & Simulasi Monte Carlo" subtitle="Memuat model skenario...">
         <TableSkeleton rows={4} columns={5} />
       </SurfacePanel>
     );
@@ -150,7 +150,7 @@ export function ScenariosSimulationView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Scenario Modeling, Stress Testing & Monte Carlo Risk Simulation"
+        title="Pemodelan Skenario, Stress Testing & Simulasi Risiko Monte Carlo"
         subtitle="Simulasi deterministik What-If (Volume, Harga, Material, OPEX, FX) dan probabilistik Monte Carlo reproduksibel berbasis explicit seed."
         action={
           <SelectInput
@@ -176,7 +176,7 @@ export function ScenariosSimulationView() {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <SurfacePanel title="What-If Driver Modifiers & Save Scenario" subtitle="Ubah shock driver untuk memproyeksikan Revenue, COGS, EBITDA, Net Profit, Cash Flow, dan BEP.">
+          <SurfacePanel title="Pengubah Driver What-If & Simpan Skenario" subtitle="Ubah shock driver untuk memproyeksikan Revenue, COGS, EBITDA, Net Profit, Cash Flow, dan BEP.">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <TextInput label="Kode Skenario" value={code} onChange={(e) => setCode(e.target.value)} />
               <TextInput label="Nama Skenario" value={name} onChange={(e) => setName(e.target.value)} />
@@ -230,7 +230,7 @@ export function ScenariosSimulationView() {
           </SurfacePanel>
 
           <SurfacePanel
-            title="Seeded Monte Carlo Risk Simulation"
+            title="Simulasi Risiko Monte Carlo Berbasis Seed"
             subtitle={`Skenario aktif: ${activeScenario?.name ?? '-'} · Distribusi Triangular (Demand) & Normal (Material/FX).`}
           >
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
@@ -292,12 +292,12 @@ export function ScenariosSimulationView() {
               header: 'Aksi',
               render: (s) => (
                 <div className="flex flex-wrap gap-1.5">
-                  <Button size="sm" variant="secondary" onClick={() => handleLifecycleAction(s.id, 'DUPLICATE')}>Duplicate</Button>
+                  <Button size="sm" variant="secondary" onClick={() => handleLifecycleAction(s.id, 'DUPLICATE')}>Duplikasi</Button>
                   {canAccess('financial:approve') && s.status !== 'APPROVED' && (
-                    <Button size="sm" variant="primary" onClick={() => handleLifecycleAction(s.id, 'APPROVE')}>Approve</Button>
+                    <Button size="sm" variant="primary" onClick={() => handleLifecycleAction(s.id, 'APPROVE')}>Setujui</Button>
                   )}
                   {s.status !== 'ARCHIVED' && (
-                    <Button size="sm" variant="secondary" onClick={() => handleLifecycleAction(s.id, 'ARCHIVE')}>Archive</Button>
+                    <Button size="sm" variant="secondary" onClick={() => handleLifecycleAction(s.id, 'ARCHIVE')}>Arsipkan</Button>
                   )}
                 </div>
               ),

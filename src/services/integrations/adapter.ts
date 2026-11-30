@@ -1,3 +1,4 @@
+import { costOsApi } from '../../api/index.ts';
 import { AppError, toAppError } from '../../lib/errors.ts';
 import { generateRequestId, logEvent } from '../../lib/logger.ts';
 
@@ -71,67 +72,25 @@ export async function apiRequest<TResponse>(
     validateResponse,
   } = options;
 
-  const requestId = generateRequestId();
-  let lastError: AppError | null = null;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-
-    try {
-      const response = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Request-ID': requestId,
-          ...headers,
-        },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-        signal: controller.signal,
-      });
-
-      clearTimeout(timer);
-
-      if (!response.ok) {
-        throw new AppError({
-          category: response.status === 401 ? 'AUTHENTICATION' : response.status === 403 ? 'AUTHORIZATION' : 'API',
-          code: `HTTP_${response.status}`,
-          userMessage: `Request failed with status ${response.status}.`,
-          technicalDetail: `HTTP ${response.status} from ${url}`,
-          requestId,
-        });
-      }
-
-      const raw = (await response.json()) as unknown;
-      const validated = validateResponse ? validateResponse(raw) : (raw as TResponse);
-
-      logEvent({
-        module: 'integrations',
-        action: `api.${method}`,
-        requestId,
-        resultStatus: 'SUCCESS',
-        metadata: { url, attempt },
-      });
-
-      return validated;
-    } catch (err) {
-      clearTimeout(timer);
-      lastError = toAppError(err, 'API', requestId);
-      const isRetryable = lastError.category === 'NETWORK';
-      if (!isRetryable || attempt === maxRetries) {
-        logEvent({
-          module: 'integrations',
-          action: `api.${method}`,
-          requestId,
-          errorCode: lastError.code,
-          resultStatus: 'FAILED',
-          metadata: { url, attempt },
-        });
-        throw lastError;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
-    }
+  try {
+    const raw = await costOsApi.client.request<unknown>(url, {
+      method,
+      headers,
+      body,
+      timeoutMs,
+      maxRetries,
+    });
+    return validateResponse ? validateResponse(raw) : (raw as TResponse);
+  } catch (err) {
+    const appError: AppError = toAppError(err, 'API');
+    logEvent({
+      module: 'integrations',
+      action: `api.${method}`,
+      requestId: appError.requestId,
+      errorCode: appError.code,
+      resultStatus: 'FAILED',
+      metadata: { url },
+    });
+    throw appError;
   }
-
-  throw lastError ?? toAppError(new Error('Request failed'), 'API', requestId);
 }

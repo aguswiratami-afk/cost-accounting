@@ -3,7 +3,7 @@ import { SurfacePanel } from '../../components/ui/Card.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { DataTable, type DataColumn } from '../../components/ui/DataTable.tsx';
 import { TextInput } from '../../components/ui/Input.tsx';
-import { ErrorState, TableSkeleton } from '../../components/ui/Feedback.tsx';
+import { Alert, ErrorState, TableSkeleton } from '../../components/ui/Feedback.tsx';
 import { biIntelligenceService, type ComputedKpiCard, type WorkingCapitalInputs } from '../../services/domain/biIntelligenceService.ts';
 import type { CentralKpiDefinition } from '../../core/calculation/intelligence/biIntelligenceEngine.ts';
 import { useWorkspaceBundles } from '../shared/useWorkspaceBundles.ts';
@@ -11,14 +11,26 @@ import type { RouteId } from '../../types/domain.ts';
 
 type DomainFilter = 'ALL' | CentralKpiDefinition['domainGroup'];
 
+const DOMAIN_FILTER_LABELS: Record<DomainFilter, string> = {
+  ALL: 'Semua Domain',
+  REVENUE: 'Pendapatan (Revenue)',
+  COST: 'Struktur Biaya (Cost)',
+  PROFITABILITY: 'Profitabilitas',
+  OPERATIONAL: 'Operasional',
+  WORKING_CAPITAL: 'Modal Kerja (Working Capital)',
+  FINANCIAL_PERFORMANCE: 'Kinerja Keuangan',
+};
+
 export function BusinessAnalyticsView({
   onNavigate,
 }: {
   onNavigate?: (id: RouteId) => void;
 }) {
-  const { catalog, transactions, bi, loading, error, reload } = useWorkspaceBundles();
+  const { catalog, transactions, bi, setBi, loading, error, reload, serviceContext } = useWorkspaceBundles();
   const [domain, setDomain] = useState<DomainFilter>('ALL');
   const [wcOverrides, setWcOverrides] = useState<WorkingCapitalInputs | null>(null);
+  const [wcNotice, setWcNotice] = useState<string | null>(null);
+  const [wcError, setWcError] = useState<string | null>(null);
 
   const effectiveWc = wcOverrides ?? bi?.workingCapital ?? {
     averageAccountsReceivable: '185000000',
@@ -43,7 +55,7 @@ export function BusinessAnalyticsView({
 
   if (loading) {
     return (
-      <SurfacePanel title="Advanced Business Analytics & Central KPI Dictionary" subtitle="Menghitung KPI terpusat dari ledger transaksi...">
+      <SurfacePanel title="Analitik Bisnis Lanjutan & Kamus KPI Terpusat" subtitle="Menghitung KPI terpusat dari ledger transaksi...">
         <TableSkeleton rows={5} columns={5} />
       </SurfacePanel>
     );
@@ -52,6 +64,25 @@ export function BusinessAnalyticsView({
   if (error || !catalog || !bi) {
     return <ErrorState title="Gagal memuat Business Analytics" message={error ?? 'Context tidak tersedia.'} onRetry={reload} />;
   }
+
+  const handleSaveWorkingCapital = async () => {
+    if (!serviceContext) return;
+    setWcError(null);
+    setWcNotice(null);
+    try {
+      const updated = await biIntelligenceService.updateWorkingCapital({
+        ctx: serviceContext,
+        catalog,
+        transactions,
+        workingCapital: effectiveWc,
+      });
+      setBi(updated);
+      setWcOverrides(null);
+      setWcNotice('Parameter Working Capital (DSO/DIO/DPO/CCC) berhasil disimpan.');
+    } catch (err) {
+      setWcError(err instanceof Error ? err.message : 'Gagal menyimpan parameter Working Capital.');
+    }
+  };
 
   const columns: DataColumn<ComputedKpiCard>[] = [
     {
@@ -80,7 +111,7 @@ export function BusinessAnalyticsView({
       render: (k) => (
         <div className="font-mono text-[11px]">
           <p className="text-ink-primary">{k.definition.formulaExpression}</p>
-          <p className="text-ink-muted">Source: {k.definition.dataSource}</p>
+          <p className="text-ink-muted">Sumber: {k.definition.dataSource}</p>
         </div>
       ),
     },
@@ -135,7 +166,7 @@ export function BusinessAnalyticsView({
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Advanced Business Analytics & Single-Source KPI Dictionary"
+        title="Analitik Bisnis Lanjutan & Kamus KPI Terpusat"
         subtitle="Seluruh KPI dihitung langsung oleh mesin kalkulasi terpusat dari transaksi aktual tanpa angka dummy."
       >
         <div className="flex flex-wrap gap-2 border-b border-subtle pb-4 mb-4">
@@ -148,7 +179,7 @@ export function BusinessAnalyticsView({
               variant={domain === g ? 'primary' : 'secondary'}
               onClick={() => setDomain(g)}
             >
-              {g.replace(/_/g, ' ')}
+              {DOMAIN_FILTER_LABELS[g]}
             </Button>
           ))}
         </div>
@@ -156,7 +187,7 @@ export function BusinessAnalyticsView({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {filteredKpis.slice(0, 4).map((k) => (
             <div key={k.definition.kpiCode} className="rounded-md border border-subtle bg-canvas p-4">
-              <p className="text-[11px] font-mono text-ink-muted">{k.definition.domainGroup}</p>
+              <p className="text-[11px] font-mono text-ink-muted">{DOMAIN_FILTER_LABELS[k.definition.domainGroup]}</p>
               <p className="text-xs font-medium text-ink-secondary mt-0.5">{k.definition.kpiName}</p>
               <p className="text-lg font-mono font-semibold text-ink-primary mt-1">{k.displayValue}</p>
               <p className="text-[11px] text-ink-muted mt-1">{k.dataBasisNote}</p>
@@ -165,27 +196,42 @@ export function BusinessAnalyticsView({
         </div>
 
         <SurfacePanel
-          title="Working Capital Parameter Probe (DSO, DIO, DPO, Cash Conversion Cycle)"
-          subtitle="Sesuaikan saldo rata-rata AR/Inventory/AP dan jumlah hari periode (misal 30/90/365) untuk menghitung CCC secara presisi."
+          title="Simulasi Parameter Modal Kerja (DSO, DIO, DPO, Cash Conversion Cycle)"
+          subtitle="Sesuaikan saldo rata-rata Piutang/Persediaan/Utang dan jumlah hari periode (misal 30/90/365) untuk menghitung CCC secara presisi."
+          action={
+            <Button size="sm" variant="primary" onClick={() => void handleSaveWorkingCapital()}>
+              Simpan Parameter Working Capital
+            </Button>
+          }
         >
+          {wcNotice && (
+            <div className="mb-3">
+              <Alert tone="positive" title="Parameter Disimpan">{wcNotice}</Alert>
+            </div>
+          )}
+          {wcError && (
+            <div className="mb-3">
+              <Alert tone="negative" title="Gagal Menyimpan">{wcError}</Alert>
+            </div>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-2">
             <TextInput
-              label="Avg Accounts Receivable"
+              label="Rata-Rata Piutang (AR)"
               value={effectiveWc.averageAccountsReceivable}
               onChange={(e) => setWcOverrides({ ...effectiveWc, averageAccountsReceivable: e.target.value })}
             />
             <TextInput
-              label="Avg Inventory"
+              label="Rata-Rata Persediaan (Inventory)"
               value={effectiveWc.averageInventory}
               onChange={(e) => setWcOverrides({ ...effectiveWc, averageInventory: e.target.value })}
             />
             <TextInput
-              label="Avg Accounts Payable"
+              label="Rata-Rata Utang Usaha (AP)"
               value={effectiveWc.averageAccountsPayable}
               onChange={(e) => setWcOverrides({ ...effectiveWc, averageAccountsPayable: e.target.value })}
             />
             <TextInput
-              label="Period Days"
+              label="Jumlah Hari Periode"
               value={effectiveWc.periodDays}
               onChange={(e) => setWcOverrides({ ...effectiveWc, periodDays: e.target.value })}
             />

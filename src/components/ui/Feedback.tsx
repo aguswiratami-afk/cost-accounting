@@ -11,17 +11,17 @@ const TONE_MAP: Record<
   info: {
     container: 'border-accent/30 bg-accent/10 text-ink-primary',
     icon: Info,
-    label: 'Notice',
+    label: 'Info',
   },
   positive: {
     container: 'border-positive/30 bg-positive/10 text-ink-primary',
     icon: CheckCircle2,
-    label: 'Verified',
+    label: 'Terverifikasi',
   },
   warning: {
     container: 'border-warning/30 bg-warning/10 text-ink-primary',
     icon: AlertTriangle,
-    label: 'Attention',
+    label: 'Perhatian',
   },
   negative: {
     container: 'border-negative/30 bg-negative/10 text-ink-primary',
@@ -105,7 +105,7 @@ export function EmptyState({
 }
 
 export function ErrorState({
-  title = 'Operation could not be completed',
+  title = 'Operasi tidak dapat diselesaikan',
   message,
   onRetry,
 }: {
@@ -122,7 +122,7 @@ export function ErrorState({
       {onRetry && (
         <div className="mt-4 flex justify-center">
           <Button size="sm" variant="secondary" onClick={onRetry}>
-            Retry
+            Coba Lagi
           </Button>
         </div>
       )}
@@ -158,7 +158,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dialog"
+            aria-label="Tutup dialog"
             className="h-9 w-9 inline-flex items-center justify-center rounded-md text-ink-secondary hover:text-ink-primary hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <X className="w-4 h-4" />

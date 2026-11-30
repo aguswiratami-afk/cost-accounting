@@ -142,7 +142,7 @@ export function PinGateView() {
             aria-label={`Ubah ke mode ${theme === 'dark' ? 'terang' : 'gelap'}`}
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            <span className="hidden sm:inline">{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+            <span className="hidden sm:inline">{theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}</span>
           </Button>
         </div>
       </header>

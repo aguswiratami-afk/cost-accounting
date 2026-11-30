@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import {
   clearSessionLogs,
   getSessionLogs,
@@ -7,24 +7,80 @@ import {
   subscribeLogs,
   type LogRecord,
 } from '../../lib/logger.ts';
+import { useAppSession } from '../../contexts/AppSessionContext.tsx';
+import { getSupabaseClient, isSupabaseConfigured } from '../../services/supabase/client.ts';
 import { SurfacePanel } from '../../components/ui/Card.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { DataTable, type DataColumn } from '../../components/ui/DataTable.tsx';
 import { SearchInput, SelectInput } from '../../components/ui/Input.tsx';
 
 export function AuditLogsView() {
-  const [logs, setLogs] = useState<LogRecord[]>(() => [...getSessionLogs()]);
+  const { session, activeMembership, canAccess } = useAppSession();
+  const [sessionLogs, setSessionLogs] = useState<LogRecord[]>(() => [...getSessionLogs()]);
+  const [persistedLogs, setPersistedLogs] = useState<LogRecord[]>([]);
+  const [syncingPersisted, setSyncingPersisted] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'SUCCESS' | 'DENIED' | 'FAILED'>('ALL');
   const [moduleFilter, setModuleFilter] = useState('ALL');
 
   useEffect(() => {
-    setLogs([...getSessionLogs()]);
+    setSessionLogs([...getSessionLogs()]);
     const unsub = subscribeLogs((record) => {
-      setLogs((prev) => [record, ...prev].slice(0, 250));
+      setSessionLogs((prev) => [record, ...prev].slice(0, 250));
     });
     return unsub;
   }, []);
+
+  const loadPersistedLogs = useCallback(async () => {
+    if (!isSupabaseConfigured() || !session || !activeMembership || !canAccess('audit:read')) {
+      setPersistedLogs([]);
+      return;
+    }
+    setSyncingPersisted(true);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sb = getSupabaseClient() as any;
+      const { data, error } = await sb
+        .from('audit_logs')
+        .select('id, action, resource_type, result_status, metadata, created_at, actor_user_id')
+        .eq('organization_id', activeMembership.organizationId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (!error && Array.isArray(data)) {
+        setPersistedLogs(
+          data.map((row: Record<string, unknown>) => {
+            const resultStatus =
+              row.result_status === 'DENIED' || row.result_status === 'FAILED'
+                ? row.result_status
+                : 'SUCCESS';
+            return {
+              level: resultStatus === 'FAILED' ? 'ERROR' : resultStatus === 'DENIED' ? 'WARN' : 'INFO',
+              timestamp: String(row.created_at ?? new Date().toISOString()),
+              requestId: `db-${String(row.id)}`,
+              module: String(row.resource_type ?? 'database'),
+              action: String(row.action ?? 'audit.event'),
+              resultStatus,
+              metadata:
+                typeof row.metadata === 'object' && row.metadata !== null
+                  ? (row.metadata as Record<string, unknown>)
+                  : undefined,
+            };
+          })
+        );
+      }
+    } finally {
+      setSyncingPersisted(false);
+    }
+  }, [session, activeMembership, canAccess]);
+
+  useEffect(() => {
+    void loadPersistedLogs();
+  }, [loadPersistedLogs]);
+
+  const logs = useMemo(() => {
+    const combined = [...sessionLogs, ...persistedLogs];
+    return combined.sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
+  }, [sessionLogs, persistedLogs]);
 
   const handleTestLog = () => {
     logEvent({
@@ -66,7 +122,7 @@ export function AuditLogsView() {
     },
     {
       key: 'module',
-      header: 'Module / Action',
+      header: 'Modul / Aksi',
       render: (r) => (
         <span>
           <span className="font-medium text-ink-primary">{r.module}</span>
@@ -94,7 +150,7 @@ export function AuditLogsView() {
     },
     {
       key: 'metadata',
-      header: 'Sanitized Metadata',
+      header: 'Metadata Tersanitasi',
       render: (r) => (
         <span className="font-mono text-xs text-ink-muted break-all">
           {r.metadata ? JSON.stringify(r.metadata) : '—'}
@@ -107,60 +163,71 @@ export function AuditLogsView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-          Structured Logging &amp; Immutable Audit Trail
+          Log Terstruktur &amp; Jejak Audit Permanen
         </h1>
         <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-          Session-buffered contextual audit stream with automatic secret redaction across financial mutations, CSV imports, exports, and permission denials. Persistent records map to <code>public.audit_logs</code>.
+          Aliran log audit kontekstual dengan redaksi rahasia otomatis (secret redaction) untuk setiap mutasi transaksi, impor CSV, ekspor laporan, dan penolakan akses. Rekaman persisten tersimpan di <code>public.audit_logs</code>.
         </p>
       </div>
 
       <SurfacePanel
-        title="Session Audit Event Stream"
-        subtitle={`Retaining ${logs.length} buffered session events with automatic token/password redaction.`}
+        title="Aliran Event Audit (Audit Stream)"
+        subtitle={`Menampilkan ${sessionLogs.length} event sesi aktif + ${persistedLogs.length} rekaman database persisten dengan redaksi token/password otomatis.`}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {isSupabaseConfigured() && session && (
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={syncingPersisted}
+                onClick={() => void loadPersistedLogs()}
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                {syncingPersisted ? 'Memuat...' : 'Segarkan Log DB'}
+              </Button>
+            )}
             <Button size="sm" variant="secondary" onClick={handleTestLog}>
-              Emit Redaction Test Event
+              Uji Event Redaksi
             </Button>
             <Button
               size="sm"
               variant="ghost"
-              disabled={logs.length === 0}
+              disabled={sessionLogs.length === 0}
               onClick={() => {
                 clearSessionLogs();
-                setLogs([]);
+                setSessionLogs([]);
               }}
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Clear Buffer
+              Bersihkan Buffer
             </Button>
           </div>
         }
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <SearchInput
-            aria-label="Filter audit events"
-            placeholder="Search action, module, metadata..."
+            aria-label="Filter event audit"
+            placeholder="Cari aksi, modul, metadata..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <SelectInput
-            aria-label="Filter audit module"
+            aria-label="Filter modul audit"
             value={moduleFilter}
             onChange={(e) => setModuleFilter(e.target.value)}
             options={modules.map((m) => ({
               value: m,
-              label: m === 'ALL' ? 'All Modules' : m,
+              label: m === 'ALL' ? 'Semua Modul' : m,
             }))}
           />
           <SelectInput
-            aria-label="Filter audit status"
+            aria-label="Filter status audit"
             value={statusFilter}
             onChange={(e) =>
               setStatusFilter(e.target.value as 'ALL' | 'SUCCESS' | 'DENIED' | 'FAILED')
             }
             options={[
-              { value: 'ALL', label: 'All Result Statuses' },
+              { value: 'ALL', label: 'Semua Status Hasil' },
               { value: 'SUCCESS', label: 'SUCCESS' },
               { value: 'DENIED', label: 'DENIED' },
               { value: 'FAILED', label: 'FAILED' },
@@ -172,8 +239,8 @@ export function AuditLogsView() {
           columns={columns}
           rows={filteredLogs}
           getRowKey={(r) => `${r.requestId}-${r.timestamp}`}
-          emptyTitle="No matching audit events"
-          emptyDescription="Perform a transaction, CSV export, or click 'Emit Redaction Test Event' to inspect the redacted audit log stream."
+          emptyTitle="Tidak ada event audit yang cocok"
+          emptyDescription="Lakukan transaksi, ekspor CSV, atau klik 'Uji Event Redaksi' untuk memantau jejak audit terenkripsi."
         />
       </SurfacePanel>
     </div>

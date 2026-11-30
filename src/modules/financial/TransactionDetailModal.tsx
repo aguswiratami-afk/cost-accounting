@@ -137,25 +137,23 @@ export function TransactionDetailModal({
   };
 
   return (
-    <Modal isOpen={isOpen} title={`Transaction ${tx.transactionNumber}`} onClose={onClose}>
+    <Modal isOpen={isOpen} title={`Detail Transaksi · ${tx.transactionNumber}`} onClose={onClose}>
       <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1 text-xs">
         {errorMsg && (
-          <Alert tone="negative" title="Action Blocked">
+          <Alert tone="negative" title="Aksi Ditolak">
             {errorMsg}
           </Alert>
         )}
 
         {tx.status === 'POSTED' && (
-          <Alert tone="info" title="Posted Record Immutable">
-            Posted financial entries are locked from direct modification. Use Reversal & Adjustment
-            to record traceable corrections.
+          <Alert tone="info" title="Catatan Posted Bersifat Immutable">
+            Entri transaksi yang sudah berstatus Posted terkunci dari pengubahan langsung demi integritas audit. Gunakan fitur Reversal &amp; Adjustment untuk mencatat koreksi secara resmi.
           </Alert>
         )}
 
         {isSelfApprovalBlocked && (
-          <Alert tone="warning" title="Segregation of Duties Active">
-            You created this transaction ({tx.transactionNumber}). Organization policy prohibits
-            self-approval — another authorized reviewer must approve it.
+          <Alert tone="warning" title="Segregation of Duties (SoD) Aktif">
+            Anda membuat transaksi ini ({tx.transactionNumber}). Kebijakan organisasi melarang self-approval — reviewer berwenang lainnya harus melakukan persetujuan.
           </Alert>
         )}
 
@@ -165,27 +163,27 @@ export function TransactionDetailModal({
             <span className="font-mono font-semibold text-ink-primary">{tx.status}</span>
           </div>
           <div>
-            <span className="text-ink-muted block">Classification</span>
+            <span className="text-ink-muted block">Klasifikasi</span>
             <span className="font-medium text-ink-primary">
               {classMeta?.name ?? tx.classificationCode}
             </span>
           </div>
           <div>
-            <span className="text-ink-muted block">Source Channel</span>
+            <span className="text-ink-muted block">Kanal Sumber</span>
             <span className="font-mono text-ink-primary">{tx.sourceChannel}</span>
           </div>
           <div>
-            <span className="text-ink-muted block">Transaction Date</span>
+            <span className="text-ink-muted block">Tanggal Transaksi</span>
             <span className="font-mono tabular-nums text-ink-primary">{tx.transactionDate}</span>
           </div>
           <div>
-            <span className="text-ink-muted block">Posting Date</span>
+            <span className="text-ink-muted block">Tanggal Posting</span>
             <span className="font-mono tabular-nums text-ink-primary">
-              {tx.postingDate ?? 'Unposted'}
+              {tx.postingDate ?? 'Belum Posting'}
             </span>
           </div>
           <div>
-            <span className="text-ink-muted block">Payment · Approval</span>
+            <span className="text-ink-muted block">Pembayaran · Approval</span>
             <span className="text-ink-primary">
               {tx.paymentStatus} · {tx.approvalStatus}
             </span>
@@ -196,7 +194,7 @@ export function TransactionDetailModal({
           <p className="text-ink-secondary">{tx.description}</p>
           {tx.reversedTransactionId && (
             <p className="font-mono text-[11px] text-warning">
-              References Reversed Transaction ID: {tx.reversedTransactionId}
+              Merujuk Transaksi Reversal ID: {tx.reversedTransactionId}
             </p>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 border-t border-subtle">
@@ -207,13 +205,13 @@ export function TransactionDetailModal({
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block">Discount</span>
+              <span className="text-ink-muted block">Diskon</span>
               <span className="font-mono tabular-nums text-ink-primary">
                 {formatTabularNumber(tx.discountAmount, scale)}
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block">Tax</span>
+              <span className="text-ink-muted block">Pajak</span>
               <span className="font-mono tabular-nums text-ink-primary">
                 {formatTabularNumber(tx.taxAmount, scale)}
               </span>
@@ -226,7 +224,7 @@ export function TransactionDetailModal({
             </div>
             <div>
               <span className="text-ink-muted block">
-                Base ({tx.functionalCurrencyCode} @ {Number(tx.exchangeRate).toFixed(2)})
+                Dasar ({tx.functionalCurrencyCode} @ {Number(tx.exchangeRate).toFixed(2)})
               </span>
               <span className="font-mono tabular-nums font-semibold text-accent">
                 {formatTabularNumber(tx.functionalAmount, funcScale)}
@@ -237,15 +235,15 @@ export function TransactionDetailModal({
 
         {(tx.lines?.length ?? 0) > 0 && (
           <div className="space-y-1.5">
-            <p className="font-semibold text-ink-primary">Transaction Lines ({tx.lines?.length})</p>
+            <p className="font-semibold text-ink-primary">Rincian Baris Transaksi ({tx.lines?.length})</p>
             <div className="border border-subtle rounded-md overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-subtle bg-elevated/60 text-ink-secondary">
                     <th className="py-2 px-2.5">#</th>
-                    <th className="py-2 px-2.5">Account</th>
+                    <th className="py-2 px-2.5">Akun</th>
                     <th className="py-2 px-2.5 text-right">Qty</th>
-                    <th className="py-2 px-2.5 text-right">Unit Price</th>
+                    <th className="py-2 px-2.5 text-right">Harga Satuan</th>
                     <th className="py-2 px-2.5 text-right">Net ({tx.currencyCode})</th>
                   </tr>
                 </thead>
@@ -274,7 +272,7 @@ export function TransactionDetailModal({
         {(tx.attachments?.length ?? 0) > 0 && (
           <div className="space-y-1.5">
             <p className="font-semibold text-ink-primary">
-              Supporting Attachments ({tx.attachments?.length})
+              Dokumen Lampiran ({tx.attachments?.length})
             </p>
             <div className="border border-subtle rounded-md divide-y divide-subtle">
               {tx.attachments?.map((att) => (
@@ -295,7 +293,7 @@ export function TransactionDetailModal({
                         disabled={busy}
                         onClick={() => void handleDownloadAttachment(att.storagePath, att.fileName)}
                       >
-                        Signed Download
+                        Unduh Signed URL
                       </Button>
                     )}
                     {att.storagePath && tx.status === 'DRAFT' && (
@@ -305,7 +303,7 @@ export function TransactionDetailModal({
                         disabled={busy}
                         onClick={() => void handleDeleteAttachment(att.id, att.storagePath)}
                       >
-                        Remove
+                        Hapus
                       </Button>
                     )}
                   </div>
@@ -317,13 +315,13 @@ export function TransactionDetailModal({
 
         {txHistory.length > 0 && (
           <div className="space-y-1.5">
-            <p className="font-semibold text-ink-primary">Status History</p>
+            <p className="font-semibold text-ink-primary">Riwayat Status</p>
             <div className="border border-subtle rounded-md divide-y divide-subtle">
               {txHistory.map((h) => (
                 <div key={h.id} className="px-3 py-2 flex items-center justify-between gap-2">
                   <span>
                     <span className="font-mono text-ink-primary">
-                      {h.fromStatus ?? 'NEW'} {'->'} {h.toStatus}
+                      {h.fromStatus ?? 'BARU'} {'->'} {h.toStatus}
                     </span>
                     {h.reason ? <span className="text-ink-secondary"> · {h.reason}</span> : null}
                   </span>
@@ -339,17 +337,17 @@ export function TransactionDetailModal({
         {showReversalForm && tx.status === 'POSTED' && (
           <div className="border border-warning/40 bg-warning/5 rounded-md p-3 space-y-2.5">
             <p className="font-semibold text-ink-primary">
-              Create Reversal / Adjustment Entry
+              Buat Entri Reversal / Adjustment
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <TextInput
-                label="Reversal Transaction Number"
+                label="Nomor Transaksi Reversal"
                 placeholder={`REV-${tx.transactionNumber.replace(/^TRX-/, '')}`}
                 value={reversalNumber}
                 onChange={(e) => setReversalNumber(e.target.value)}
               />
               <TextInput
-                label={`Adjustment Amount (${tx.currencyCode}, optional)`}
+                label={`Nominal Koreksi (${tx.currencyCode}, opsional)`}
                 placeholder={tx.netAmount}
                 value={reversalAmount}
                 onChange={(e) => setReversalAmount(e.target.value)}
@@ -357,17 +355,17 @@ export function TransactionDetailModal({
               />
             </div>
             <TextInput
-              label="Audit Reason for Reversal"
-              placeholder="e.g., Supplier credit note issued or wrong cost center allocation"
+              label="Alasan Audit untuk Reversal"
+              placeholder="Contoh: Nota kredit pemasok diterbitkan atau koreksi pemetaan Cost Center"
               value={actionReason}
               onChange={(e) => setActionReason(e.target.value)}
             />
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="secondary" onClick={() => setShowReversalForm(false)}>
-                Cancel
+                Batal
               </Button>
               <Button size="sm" variant="primary" disabled={busy} onClick={handleCreateReversal}>
-                Confirm Reversal Draft
+                Konfirmasi Draft Reversal
               </Button>
             </div>
           </div>
@@ -379,8 +377,8 @@ export function TransactionDetailModal({
           tx.status !== 'CANCELLED' && (
             <div className="space-y-2.5 border-t border-subtle pt-3">
               <TextInput
-                label="Workflow Audit Note / Reason (Optional)"
-                placeholder="Verification note or rejection justification"
+                label="Catatan / Alasan Audit Workflow (Opsional)"
+                placeholder="Catatan verifikasi atau alasan penolakan"
                 value={actionReason}
                 onChange={(e) => setActionReason(e.target.value)}
               />
@@ -393,7 +391,7 @@ export function TransactionDetailModal({
                       disabled={busy}
                       onClick={() => handleTransition('CANCELLED')}
                     >
-                      Cancel Draft
+                      Batalkan Draft
                     </Button>
                     <Button
                       size="sm"
@@ -401,7 +399,7 @@ export function TransactionDetailModal({
                       disabled={busy}
                       onClick={() => handleTransition('SUBMITTED')}
                     >
-                      Submit for Approval
+                      Ajukan Approval
                     </Button>
                   </>
                 )}
@@ -413,7 +411,7 @@ export function TransactionDetailModal({
                       disabled={busy}
                       onClick={() => handleTransition('REJECTED')}
                     >
-                      Reject
+                      Tolak (Reject)
                     </Button>
                     <Button
                       size="sm"
@@ -421,7 +419,7 @@ export function TransactionDetailModal({
                       disabled={busy || isSelfApprovalBlocked}
                       onClick={() => handleTransition('APPROVED')}
                     >
-                      Approve Transaction
+                      Setujui Transaksi
                     </Button>
                   </>
                 )}
@@ -432,7 +430,7 @@ export function TransactionDetailModal({
                     disabled={busy}
                     onClick={() => handleTransition('POSTED')}
                   >
-                    Post to General Ledger
+                    Posting ke General Ledger
                   </Button>
                 )}
                 {tx.status === 'REJECTED' && (
@@ -442,7 +440,7 @@ export function TransactionDetailModal({
                     disabled={busy}
                     onClick={() => handleTransition('DRAFT')}
                   >
-                    Reopen as Draft
+                    Buka Kembali sebagai Draft
                   </Button>
                 )}
               </div>
@@ -452,7 +450,7 @@ export function TransactionDetailModal({
         {tx.status === 'POSTED' && !showReversalForm && (
           <div className="flex justify-end border-t border-subtle pt-3">
             <Button size="sm" variant="secondary" onClick={() => setShowReversalForm(true)}>
-              Create Reversal / Adjustment
+              Buat Reversal / Adjustment
             </Button>
           </div>
         )}

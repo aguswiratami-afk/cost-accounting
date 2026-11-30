@@ -5,8 +5,8 @@ import { Button } from '../../components/ui/Button.tsx';
 import { SelectInput, TextInput } from '../../components/ui/Input.tsx';
 import { Alert } from '../../components/ui/Feedback.tsx';
 import { useAppSession } from '../../contexts/AppSessionContext.tsx';
-import { getSupabaseClient, isSupabaseConfigured } from '../../services/supabase/client.ts';
-import { costCenterService } from '../../services/domain/organizationService.ts';
+import { isSupabaseConfigured } from '../../services/supabase/client.ts';
+import { auditService } from '../../services/domain/syncAuditService.ts';
 import { toAppError } from '../../lib/errors.ts';
 import {
   transactionLedgerStore,
@@ -23,55 +23,55 @@ interface FoundationTableSpec {
 const FOUNDATION_TABLES: FoundationTableSpec[] = [
   {
     tableName: 'organizations',
-    domain: 'Tenant Root',
+    domain: 'Akar Tenant',
     tenantScope: 'id (Primary Tenant Key)',
     rlsStatus: 'is_org_member + org:manage',
   },
   {
     tableName: 'user_profiles',
-    domain: 'Identity',
+    domain: 'Identitas',
     tenantScope: 'auth.users 1:1',
-    rlsStatus: 'Self or active coworker visibility',
+    rlsStatus: 'Akses mandiri atau rekan organisasi aktif',
   },
   {
     tableName: 'roles / permissions / role_permissions',
-    domain: 'RBAC Catalog',
-    tenantScope: 'System-wide catalog',
-    rlsStatus: 'Read-only to authenticated',
+    domain: 'Katalog RBAC',
+    tenantScope: 'Katalog tingkat sistem',
+    rlsStatus: 'Baca-saja untuk pengguna terautentikasi',
   },
   {
     tableName: 'organization_members',
-    domain: 'Tenant IAM',
+    domain: 'IAM Tenant',
     tenantScope: 'organization_id',
     rlsStatus: 'is_org_member + iam:manage',
   },
   {
     tableName: 'branches',
-    domain: 'Org Hierarchy',
+    domain: 'Hierarki Organisasi',
     tenantScope: 'organization_id',
     rlsStatus: 'master_data:read / write',
   },
   {
     tableName: 'departments',
-    domain: 'Org Hierarchy',
+    domain: 'Hierarki Organisasi',
     tenantScope: 'organization_id',
     rlsStatus: 'master_data:read / write',
   },
   {
     tableName: 'cost_centers',
-    domain: 'Cost Accounting Base',
+    domain: 'Basis Akuntansi Biaya',
     tenantScope: 'organization_id',
     rlsStatus: 'master_data:read / write',
   },
   {
     tableName: 'fx_rates',
-    domain: 'Multi-Currency FX',
+    domain: 'Kurs Multi-Mata Uang',
     tenantScope: 'organization_id (nullable global)',
-    rlsStatus: 'Member read + financial:write',
+    rlsStatus: 'Baca anggota + financial:write',
   },
   {
     tableName: 'audit_logs',
-    domain: 'Governance',
+    domain: 'Tata Kelola',
     tenantScope: 'organization_id',
     rlsStatus: 'Append-only + audit:read',
   },
@@ -80,7 +80,7 @@ const FOUNDATION_TABLES: FoundationTableSpec[] = [
 const COLUMNS: DataColumn<FoundationTableSpec>[] = [
   {
     key: 'tableName',
-    header: 'Table Name',
+    header: 'Nama Tabel',
     render: (r) => <span className="font-mono text-ink-primary">{r.tableName}</span>,
   },
   {
@@ -95,7 +95,7 @@ const COLUMNS: DataColumn<FoundationTableSpec>[] = [
   },
   {
     key: 'rlsStatus',
-    header: 'RLS Policy Enforcement',
+    header: 'Penegakan RLS Policy',
     align: 'right',
     render: (r) => <span className="text-positive font-medium">{r.rlsStatus}</span>,
   },
@@ -119,11 +119,11 @@ export function OrganizationFoundationView() {
 
   const loadMasterCatalog = useCallback(async () => {
     const bundle = await transactionLedgerStore.loadLedgerBundle(
-      session?.user?.id,
+      activeUserId,
       activeMembership?.organizationId
     );
     setCatalog(bundle.catalog);
-  }, [session?.user?.id, activeMembership?.organizationId]);
+  }, [activeUserId, activeMembership?.organizationId]);
 
   useEffect(() => {
     void loadMasterCatalog();
@@ -136,10 +136,10 @@ export function OrganizationFoundationView() {
   const masterSummaryRows = useMemo(() => {
     if (!catalog) return [];
     return [
-      ...catalog.branches.map((b) => ({ id: b.id, entity: 'Branch', code: b.code, name: b.name })),
+      ...catalog.branches.map((b) => ({ id: b.id, entity: 'Cabang (Branch)', code: b.code, name: b.name })),
       ...catalog.departments.map((dept) => ({
         id: dept.id,
-        entity: 'Department',
+        entity: 'Departemen',
         code: dept.code,
         name: dept.name,
       })),
@@ -148,6 +148,12 @@ export function OrganizationFoundationView() {
         entity: 'Cost Center',
         code: cc.code,
         name: cc.name,
+      })),
+      ...Object.entries(catalog.fxRatesToFunctional).map(([curr, rate]) => ({
+        id: `fx-${curr}`,
+        entity: 'Kurs FX',
+        code: `${curr}/${catalog.functionalCurrency}`,
+        name: rate,
       })),
     ];
   }, [catalog]);
@@ -158,34 +164,36 @@ export function OrganizationFoundationView() {
     setErrorMsg(null);
     setStatusMsg(null);
     setSaving(true);
+    const ctx = {
+      userId: activeUserId,
+      organizationId: catalog.organizationId,
+      roleCode: effectiveRole,
+    };
     try {
-      const payload = costCenterService.buildCostCenterPayload(
-        {
-          userId: activeUserId,
-          organizationId: catalog.organizationId,
-          roleCode: effectiveRole,
-        },
-        {
-          code: ccCode.trim(),
-          name: ccName.trim(),
-          costCenterType: ccType,
-          departmentId: catalog.departments[0]?.id ?? null,
-        }
+      const created = await transactionLedgerStore.addCostCenter({
+        ctx,
+        catalog,
+        code: ccCode.trim(),
+        name: ccName.trim(),
+        costCenterType: ccType,
+        departmentId: catalog.departments[0]?.id ?? null,
+      });
+      auditService.recordAuditEvent(ctx, {
+        module: 'administration',
+        action: 'master_data.cost_center.create',
+        entityType: 'cost_centers',
+        entityId: created.id,
+        resultStatus: 'SUCCESS',
+        metadata: { code: created.code, mode: catalog.mode },
+      });
+      setCcCode('');
+      setCcName('');
+      setStatusMsg(
+        isLive
+          ? `Cost Center "${created.code}" berhasil dibuat di PostgreSQL.`
+          : `Cost Center "${created.code}" tersimpan ke katalog workspace lokal.`
       );
-
-      if (!isLive) {
-        setStatusMsg(
-          `Validated cost center "${payload.code}" (${payload.name}). Connect Supabase & sign in to persist to PostgreSQL.`
-        );
-      } else {
-        const client = getSupabaseClient();
-        const { error } = await client.from('cost_centers').insert(payload);
-        if (error) throw toAppError(error, 'DATABASE');
-        setCcCode('');
-        setCcName('');
-        setStatusMsg(`Cost Center "${payload.code}" created in PostgreSQL.`);
-        await loadMasterCatalog();
-      }
+      await loadMasterCatalog();
     } catch (err) {
       setErrorMsg(toAppError(err, 'DATABASE').userMessage);
     } finally {
@@ -199,31 +207,35 @@ export function OrganizationFoundationView() {
     setErrorMsg(null);
     setStatusMsg(null);
     setSaving(true);
+    const ctx = {
+      userId: activeUserId,
+      organizationId: catalog.organizationId,
+      roleCode: effectiveRole,
+    };
     try {
-      if (!isLive) {
-        setStatusMsg(
-          `FX Rate preview (${fxSource}/${catalog.functionalCurrency} = ${fxRate}). Sign in with live Supabase credentials to insert into public.fx_rates.`
-        );
-      } else {
-        const client = getSupabaseClient();
-        const today = new Date().toISOString().slice(0, 10);
-        const { error } = await client.from('fx_rates').insert({
-          organization_id: catalog.organizationId,
-          source_currency: fxSource.toUpperCase(),
-          target_currency: catalog.functionalCurrency,
-          fx_rate: fxRate.trim(),
-          rate_date: today,
-          rate_source: 'MANUAL_TREASURY',
-          rate_type: 'SPOT',
-          effective_from: today,
-          created_by: session?.user?.id ?? null,
-        });
-        if (error) throw toAppError(error, 'DATABASE');
-        setStatusMsg(
-          `Saved FX rate 1 ${fxSource.toUpperCase()} = ${fxRate} ${catalog.functionalCurrency} in PostgreSQL.`
-        );
-        await loadMasterCatalog();
-      }
+      const saved = await transactionLedgerStore.publishFxRate({
+        ctx,
+        catalog,
+        sourceCurrency: fxSource,
+        rate: fxRate,
+      });
+      auditService.recordAuditEvent(ctx, {
+        module: 'administration',
+        action: 'master_data.fx_rate.publish',
+        entityType: 'fx_rates',
+        resultStatus: 'SUCCESS',
+        metadata: {
+          pair: `${saved.sourceCurrency}/${saved.targetCurrency}`,
+          rate: saved.rate,
+          mode: catalog.mode,
+        },
+      });
+      setStatusMsg(
+        isLive
+          ? `Kurs FX 1 ${saved.sourceCurrency} = ${saved.rate} ${saved.targetCurrency} berhasil disimpan ke PostgreSQL.`
+          : `Kurs FX 1 ${saved.sourceCurrency} = ${saved.rate} ${saved.targetCurrency} tersimpan di workspace lokal.`
+      );
+      await loadMasterCatalog();
     } catch (err) {
       setErrorMsg(toAppError(err, 'DATABASE').userMessage);
     } finally {
@@ -235,51 +247,51 @@ export function OrganizationFoundationView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-          Organization &amp; Multi-Tenant Database Foundation
+          Profil Organisasi &amp; Fondasi Database Multi-Tenant
         </h1>
         <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-          Manage active tenant hierarchy (branches, departments, cost centers, FX rates) backed by multi-tenant PostgreSQL RLS policies.
+          Kelola struktur hierarki tenant aktif (Cabang, Departemen, Cost Center, dan Kurs FX) dengan isolasi keamanan PostgreSQL Row-Level Security (RLS).
         </p>
       </div>
 
       {errorMsg && (
-        <Alert tone="negative" title="Operation Failed">
+        <Alert tone="negative" title="Operasi Gagal">
           {errorMsg}
         </Alert>
       )}
       {statusMsg && (
-        <Alert tone="positive" title="Master Data Updated">
+        <Alert tone="positive" title="Master Data Diperbarui">
           {statusMsg}
         </Alert>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <SurfacePanel
-          title="Add Cost Center"
+          title="Tambah Cost Center Baru"
           subtitle={
             isLive
-              ? `Live PostgreSQL mode · Org ${activeMembership?.organizationName ?? catalog?.organizationId}`
-              : 'Local sandbox preview · Sign in with live Supabase session to persist.'
+              ? `Mode PostgreSQL Live · Org ${activeMembership?.organizationName ?? catalog?.organizationId}`
+              : 'Mode Workspace Lokal · Aktifkan sesi Supabase Live untuk sinkronisasi database.'
           }
         >
           <form onSubmit={handleCreateCostCenter} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <TextInput
-                label="Code"
+                label="Kode"
                 placeholder="CC-MFG-02"
                 value={ccCode}
                 onChange={(e) => setCcCode(e.target.value)}
                 required
               />
               <TextInput
-                label="Name"
+                label="Nama Cost Center"
                 placeholder="Packaging Line B"
                 value={ccName}
                 onChange={(e) => setCcName(e.target.value)}
                 required
               />
               <SelectInput
-                label="Type"
+                label="Tipe"
                 value={ccType}
                 onChange={(e) =>
                   setCcType(
@@ -301,19 +313,19 @@ export function OrganizationFoundationView() {
               />
             </div>
             <Button type="submit" size="sm" disabled={!canWriteMaster || saving}>
-              {saving ? 'Saving...' : 'Save Cost Center'}
+              {saving ? 'Menyimpan...' : 'Simpan Cost Center'}
             </Button>
           </form>
         </SurfacePanel>
 
         <SurfacePanel
-          title="Publish Organization FX Rate"
-          subtitle={`Records spot FX rate into public.fx_rates targeting functional currency ${catalog?.functionalCurrency ?? 'IDR'}.`}
+          title="Publikasi Kurs FX Organisasi"
+          subtitle={`Mencatat kurs spot ke public.fx_rates dengan target mata uang dasar ${catalog?.functionalCurrency ?? 'IDR'}.`}
         >
           <form onSubmit={handleCreateFxRate} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <SelectInput
-                label="Source Currency"
+                label="Mata Uang Asal"
                 value={fxSource}
                 onChange={(e) => setFxSource(e.target.value)}
                 options={['USD', 'SGD', 'EUR', 'JPY', 'GBP', 'AUD'].map((c) => ({
@@ -322,7 +334,7 @@ export function OrganizationFoundationView() {
                 }))}
               />
               <TextInput
-                label={`Rate to ${catalog?.functionalCurrency ?? 'IDR'}`}
+                label={`Kurs ke ${catalog?.functionalCurrency ?? 'IDR'}`}
                 value={fxRate}
                 onChange={(e) => setFxRate(e.target.value)}
                 className="text-right font-mono tabular-nums"
@@ -330,31 +342,31 @@ export function OrganizationFoundationView() {
               />
             </div>
             <Button type="submit" size="sm" variant="secondary" disabled={!canWriteFinance || saving}>
-              {saving ? 'Saving...' : 'Publish Spot FX Rate'}
+              {saving ? 'Menyimpan...' : 'Publikasikan Kurs Spot FX'}
             </Button>
           </form>
         </SurfacePanel>
       </div>
 
       <SurfacePanel
-        title="Active Tenant Hierarchy Catalog"
-        subtitle={`${masterSummaryRows.length} active branches, departments, and cost centers loaded from ${catalog?.mode === 'SUPABASE_LIVE' ? 'PostgreSQL RLS' : 'IndexedDB sandbox'}.`}
+        title="Katalog Hierarki Tenant Aktif"
+        subtitle={`${masterSummaryRows.length} entitas aktif (Branch, Department, Cost Center, FX) dimuat dari ${catalog?.mode === 'SUPABASE_LIVE' ? 'PostgreSQL RLS' : 'penyimpanan lokal IndexedDB'}.`}
       >
         <DataTable
           columns={[
             {
               key: 'entity',
-              header: 'Dimension',
+              header: 'Dimensi',
               render: (r) => <span className="text-ink-secondary">{r.entity}</span>,
             },
             {
               key: 'code',
-              header: 'Code',
+              header: 'Kode',
               render: (r) => <span className="font-mono text-accent">{r.code}</span>,
             },
             {
               key: 'name',
-              header: 'Name',
+              header: 'Nama / Nilai',
               render: (r) => <span className="text-ink-primary">{r.name}</span>,
             },
           ]}
@@ -364,8 +376,8 @@ export function OrganizationFoundationView() {
       </SurfacePanel>
 
       <SurfacePanel
-        title="Phase 1 Foundation Schema & RLS Registry"
-        subtitle="Every tenant-scoped table enforces organization_id isolation, ISO 4217 currency codes, and soft-deletion preservation."
+        title="Fondasi Skema Database & Registry RLS"
+        subtitle="Setiap tabel tenant wajib menerapkan isolasi organization_id, standar mata uang ISO 4217, serta perlindungan soft-deletion."
       >
         <DataTable
           columns={COLUMNS}

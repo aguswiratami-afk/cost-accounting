@@ -75,7 +75,7 @@ export function EconomicIntelligenceView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Economic Intelligence & Macro Risk Scoring" subtitle="Memuat indikator ekonomi & eksposur...">
+      <SurfacePanel title="Intelijen Ekonomi Makro & Skor Risiko RPS" subtitle="Memuat indikator ekonomi & eksposur...">
         <TableSkeleton rows={4} columns={5} />
       </SurfacePanel>
     );
@@ -178,7 +178,7 @@ export function EconomicIntelligenceView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Economic Intelligence & 6-Factor Risk Priority Scoring (RPS)"
+        title="Intelijen Ekonomi Makro & Skor Prioritas Risiko 6-Faktor (RPS)"
         subtitle="Pemantauan indikator makro (16 kategori), pemetaan eksposur internal, kalkulasi estimasi dampak biaya/pendapatan masa depan, dan RPS berbobot."
       >
         {notice && (
@@ -209,7 +209,7 @@ export function EconomicIntelligenceView() {
                         setBi(updated);
                       }}
                     >
-                      Acknowledge
+                      Konfirmasi
                     </Button>
                   </div>
                 </Alert>
@@ -285,12 +285,12 @@ export function EconomicIntelligenceView() {
               <div className="border-t border-subtle mt-4 pt-4">
                 <p className="text-xs font-semibold text-ink-primary mb-2">Bobot Risk Priority Score (Total = 100%)</p>
                 <div className="grid grid-cols-3 gap-2 mb-3">
-                  <TextInput label="Exposure %" value={effectiveWeights.financialExposure} onChange={(e) => setWeightsDraft({ ...effectiveWeights, financialExposure: e.target.value })} />
-                  <TextInput label="Dependency %" value={effectiveWeights.operationalDependency} onChange={(e) => setWeightsDraft({ ...effectiveWeights, operationalDependency: e.target.value })} />
-                  <TextInput label="Sensitivity %" value={effectiveWeights.businessSensitivity} onChange={(e) => setWeightsDraft({ ...effectiveWeights, businessSensitivity: e.target.value })} />
-                  <TextInput label="Probability %" value={effectiveWeights.probability} onChange={(e) => setWeightsDraft({ ...effectiveWeights, probability: e.target.value })} />
-                  <TextInput label="Duration %" value={effectiveWeights.duration} onChange={(e) => setWeightsDraft({ ...effectiveWeights, duration: e.target.value })} />
-                  <TextInput label="Uncontrol %" value={effectiveWeights.lackOfControllability} onChange={(e) => setWeightsDraft({ ...effectiveWeights, lackOfControllability: e.target.value })} />
+                  <TextInput label="Eksposur %" value={effectiveWeights.financialExposure} onChange={(e) => setWeightsDraft({ ...effectiveWeights, financialExposure: e.target.value })} />
+                  <TextInput label="Dependensi %" value={effectiveWeights.operationalDependency} onChange={(e) => setWeightsDraft({ ...effectiveWeights, operationalDependency: e.target.value })} />
+                  <TextInput label="Sensitivitas %" value={effectiveWeights.businessSensitivity} onChange={(e) => setWeightsDraft({ ...effectiveWeights, businessSensitivity: e.target.value })} />
+                  <TextInput label="Probabilitas %" value={effectiveWeights.probability} onChange={(e) => setWeightsDraft({ ...effectiveWeights, probability: e.target.value })} />
+                  <TextInput label="Durasi %" value={effectiveWeights.duration} onChange={(e) => setWeightsDraft({ ...effectiveWeights, duration: e.target.value })} />
+                  <TextInput label="Kendali Terbatas %" value={effectiveWeights.lackOfControllability} onChange={(e) => setWeightsDraft({ ...effectiveWeights, lackOfControllability: e.target.value })} />
                 </div>
                 <Button size="sm" variant="secondary" onClick={handleSaveWeights}>Simpan Bobot RPS</Button>
               </div>

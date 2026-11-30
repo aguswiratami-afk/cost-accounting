@@ -40,7 +40,7 @@ export function StrategicInsightsView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Strategic Insights Engine & Action Tracker" subtitle="Menyiapkan sintesis strategis lintas modul...">
+      <SurfacePanel title="Mesin Wawasan Strategis & Pelacak Aksi" subtitle="Menyiapkan sintesis strategis lintas modul...">
         <TableSkeleton rows={4} columns={5} />
       </SurfacePanel>
     );
@@ -141,12 +141,12 @@ export function StrategicInsightsView() {
     { key: 'strat', header: 'Strategi Rekomendasi', render: (i) => i.recommendedStrategy },
     { key: 'score', header: 'Priority (35/25/20/20)', align: 'right', render: (i) => <span className="font-mono font-semibold">{i.priorityScore}/5 ({i.priorityNormalized100}%)</span> },
     { key: 'horizon', header: 'Horizon', render: (i) => <span className="font-mono text-[11px]">{i.horizon}</span> },
-    { key: 'owner', header: 'Owner', render: (i) => i.responsibleOwner },
+    { key: 'owner', header: 'Penanggung Jawab', render: (i) => i.responsibleOwner },
   ];
 
   const actionCols: DataColumn<StrategicActionRecord>[] = [
     { key: 'title', header: 'Rencana Tindak Lanjut', render: (a) => <span className="font-medium">{a.actionTitle}</span> },
-    { key: 'owner', header: 'Owner', render: (a) => a.ownerName },
+    { key: 'owner', header: 'Penanggung Jawab', render: (a) => a.ownerName },
     { key: 'due', header: 'Tenggat', render: (a) => <span className="font-mono">{a.dueDate}</span> },
     { key: 'status', header: 'Status', render: (a) => <span className="font-mono text-[11px]">{a.status} ({a.progressPct}%)</span> },
     {
@@ -155,10 +155,10 @@ export function StrategicInsightsView() {
       render: (a) => (
         <div className="flex flex-wrap gap-1">
           {canAccess('financial:approve') && a.status === 'PROPOSED' && (
-            <Button size="sm" variant="primary" onClick={() => handleActionStep(a, 'APPROVED', 25)}>Approve</Button>
+            <Button size="sm" variant="primary" onClick={() => handleActionStep(a, 'APPROVED', 25)}>Setujui</Button>
           )}
-          <Button size="sm" variant="secondary" onClick={() => handleActionStep(a, 'IN_PROGRESS', 60)}>In Progress (60%)</Button>
-          <Button size="sm" variant="secondary" onClick={() => handleActionStep(a, 'COMPLETED', 100)}>Complete (100%)</Button>
+          <Button size="sm" variant="secondary" onClick={() => handleActionStep(a, 'IN_PROGRESS', 60)}>Berjalan (60%)</Button>
+          <Button size="sm" variant="secondary" onClick={() => handleActionStep(a, 'COMPLETED', 100)}>Selesai (100%)</Button>
         </div>
       ),
     },
@@ -167,7 +167,7 @@ export function StrategicInsightsView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Strategic Insight Engine & Decision Action Tracker"
+        title="Wawasan Strategis & Pelacak Rencana Aksi (Action Tracker)"
         subtitle="Sintesis lintas modul (KPI, Budget, Cost Detective, Economic Intelligence) dengan pembobotan prioritas 35% Dampak + 25% Urgensi + 20% Keselarasan + 20% Kelayakan."
         action={
           <Button size="sm" disabled={!canAccess('ai:query')} onClick={handleSynthesize}>
@@ -205,11 +205,11 @@ export function StrategicInsightsView() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3 mb-4">
               <div className="md:col-span-1">
-                <TextInput label="Impact (1–5)" value={impactNum} onChange={(e) => setImpactNum(e.target.value)} />
+                <TextInput label="Dampak (1–5)" value={impactNum} onChange={(e) => setImpactNum(e.target.value)} />
               </div>
-              <TextInput label="Urgency (1–5)" value={urgencyNum} onChange={(e) => setUrgencyNum(e.target.value)} />
-              <TextInput label="Alignment (1–5)" value={alignNum} onChange={(e) => setAlignNum(e.target.value)} />
-              <TextInput label="Feasibility (1–5)" value={feasNum} onChange={(e) => setFeasNum(e.target.value)} />
+              <TextInput label="Urgensi (1–5)" value={urgencyNum} onChange={(e) => setUrgencyNum(e.target.value)} />
+              <TextInput label="Keselarasan (1–5)" value={alignNum} onChange={(e) => setAlignNum(e.target.value)} />
+              <TextInput label="Kelayakan (1–5)" value={feasNum} onChange={(e) => setFeasNum(e.target.value)} />
               <TextInput label="Strategi Utama" value={strategy} onChange={(e) => setStrategy(e.target.value)} />
             </div>
             <Button size="sm" onClick={handleCreateCustom}>Simpan Insight &amp; Action Plan</Button>
@@ -217,7 +217,7 @@ export function StrategicInsightsView() {
         )}
 
         <div className="mt-6">
-          <SurfacePanel title="Action Plan Implementation Tracker" subtitle="Pelacakan persetujuan dan kemajuan eksekusi rekomendasi strategis.">
+          <SurfacePanel title="Pelacak Implementasi Rencana Aksi" subtitle="Pelacakan persetujuan dan kemajuan eksekusi rekomendasi strategis.">
             <DataTable
               columns={actionCols}
               rows={bi.actions}

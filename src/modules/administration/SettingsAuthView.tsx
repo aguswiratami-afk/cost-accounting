@@ -165,7 +165,7 @@ export function SettingsAuthView() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Active PIN User & Change PIN */}
         <SurfacePanel
-          title="Sesi User &amp; Ubah PIN"
+          title="Sesi User & Ubah PIN"
           subtitle="Setiap sesi dilindungi PIN terenkripsi SHA-256 tanpa perlu pendaftaran email atau verifikasi akun."
           action={
             <Button size="sm" variant="secondary" onClick={lockSession}>
@@ -243,21 +243,21 @@ export function SettingsAuthView() {
 
         {/* Theme & Optical Mode */}
         <SurfacePanel
-          title="Terminal Theme &amp; Optical Mode"
-          subtitle="Dark Mode adalah default untuk analisis intensif; Light Mode tersedia penuh sebagai alternatif."
+          title="Tema Terminal & Mode Tampilan"
+          subtitle="Mode Gelap adalah default untuk analisis intensif; Mode Terang tersedia penuh sebagai alternatif."
         >
           <div className="flex items-center gap-3">
             <Button
               variant={theme === 'dark' ? 'primary' : 'secondary'}
               onClick={() => setTheme('dark')}
             >
-              Dark Mode (Default)
+              Mode Gelap (Default)
             </Button>
             <Button
               variant={theme === 'light' ? 'primary' : 'secondary'}
               onClick={() => setTheme('light')}
             >
-              Light Mode
+              Mode Terang
             </Button>
           </div>
           <p className="text-xs text-ink-secondary mt-4 leading-relaxed">
@@ -278,7 +278,7 @@ export function SettingsAuthView() {
                 </p>
               </div>
               <Button size="sm" variant="secondary" onClick={runDiagnostics} disabled={checkingConn}>
-                {checkingConn ? 'Checking...' : 'Check Connection'}
+                {checkingConn ? 'Memeriksa...' : 'Uji Koneksi'}
               </Button>
             </div>
 
@@ -289,11 +289,11 @@ export function SettingsAuthView() {
                     ? 'positive'
                     : 'warning'
                 }
-                title={`Diagnostics (${diagnostics.latencyMs}ms)`}
+                title={`Diagnostik Koneksi (${diagnostics.latencyMs}ms)`}
               >
                 <p className="text-xs">
-                  Configured: <strong className="font-mono">{String(diagnostics.configured)}</strong> ·
-                  Database: <strong className="font-mono">{String(diagnostics.databaseReachable)}</strong>
+                  Terkonfigurasi: <strong className="font-mono">{String(diagnostics.configured)}</strong> ·
+                  Database Terjangkau: <strong className="font-mono">{String(diagnostics.databaseReachable)}</strong>
                 </p>
               </Alert>
             )}
@@ -303,7 +303,7 @@ export function SettingsAuthView() {
 
       {/* Daftar & Tambah User + PIN */}
       <SurfacePanel
-        title="Daftar User &amp; PIN"
+        title="Daftar User & PIN"
         subtitle="Tambahkan pengguna baru cukup dengan Username, Role, dan PIN 4–8 digit tanpa akun email."
       >
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -417,46 +417,46 @@ export function SettingsAuthView() {
       </SurfacePanel>
 
       <SurfacePanel
-        title="Design System Component States"
-        subtitle="Standardized feedback states, buttons, currency input, and modal dialog primitives."
+        title="Standar Komponen Design System"
+        subtitle="Pola tombol aksi, input mata uang standar ISO 4217, status umpan balik, serta dialog modal terstandar."
         action={
           <Button size="sm" variant="secondary" onClick={() => setModalOpen(true)}>
-            Open Dialog Preview
+            Pratinjau Dialog Modal
           </Button>
         }
       >
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant="primary">Primary Action</Button>
-            <Button variant="secondary">Secondary Action</Button>
-            <Button variant="ghost">Ghost Action</Button>
-            <Button variant="danger">Destructive Action</Button>
+            <Button variant="primary">Aksi Utama</Button>
+            <Button variant="secondary">Aksi Sekunder</Button>
+            <Button variant="ghost">Aksi Ringan</Button>
+            <Button variant="danger">Aksi Destruktif</Button>
           </div>
 
           <div className="max-w-xs">
             <CurrencyInput
               id="showcase-currency"
-              label="Sample Currency Input (ISO 4217)"
+              label="Contoh Input Mata Uang (ISO 4217)"
               currency="IDR"
               defaultValue="1500000"
-              helperText="Tabular numerals aligned right"
+              helperText="Angka tabular rata kanan untuk keterbacaan finansial"
             />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <EmptyState
-              title="Empty State Pattern"
-              description="Explicitly guides users on what data belongs in a ledger or table before entries are created."
+              title="Pola Empty State"
+              description="Memberikan panduan jelas mengenai data yang diperlukan sebelum entri dibuat."
             />
             <ErrorState
-              title="Error State Pattern"
-              message="Safe user-facing recovery message without stack traces or secret leakage."
+              title="Pola Error State"
+              message="Pesan pemulihan yang aman bagi pengguna tanpa menampilkan stack trace atau data sensitif."
             />
           </div>
 
           <div>
             <p className="text-xs font-medium text-ink-secondary mb-2">
-              Loading Skeleton Pattern
+              Pola Loading Skeleton
             </p>
             <TableSkeleton rows={2} columns={4} />
           </div>
@@ -465,15 +465,15 @@ export function SettingsAuthView() {
 
       <Modal
         isOpen={modalOpen}
-        title="Dialog Primitive Verification"
+        title="Verifikasi Primitif Dialog"
         onClose={() => setModalOpen(false)}
       >
         <p className="text-xs text-ink-secondary leading-relaxed">
-          Modal dialogs enforce accessible focus semantics, clean hairline framing, and explicit close controls without nested card clutter.
+          Dialog modal menerapkan aksesibilitas fokus keyboard, bingkai hairline yang bersih, serta kontrol penutupan eksplisit.
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <Button size="sm" variant="secondary" onClick={() => setModalOpen(false)}>
-            Close
+            Tutup
           </Button>
         </div>
       </Modal>

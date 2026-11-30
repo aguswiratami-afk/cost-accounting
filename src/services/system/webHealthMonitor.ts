@@ -1,3 +1,6 @@
+import { costOsApi, FetchApiClient, type ApiHealthPayload } from '../../api/index.ts';
+import { AppError } from '../../lib/errors.ts';
+
 export type WebOverallStatus = 'CHECKING' | 'LIVE' | 'PARTIAL' | 'OFFLINE';
 
 export interface WebSubsystemInput {
@@ -57,64 +60,55 @@ export function detectBrowserStorageReady(): boolean {
 }
 
 export async function probeApiHealth(
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl?: typeof fetch,
   timeoutMs = 5000
 ): Promise<ApiHealthProbeResult> {
-  const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timeoutHandle =
-    controller !== null
-      ? setTimeout(() => {
-          controller.abort();
-        }, timeoutMs)
-      : null;
+  const client = fetchImpl
+    ? new FetchApiClient({ mode: 'live', liveFetch: fetchImpl })
+    : costOsApi.client;
 
   try {
-    const response = await fetchImpl('/api/health', {
+    const envelope = await client.requestRaw<ApiHealthPayload>('/api/health', {
       method: 'GET',
       cache: 'no-store',
-      headers: { Accept: 'application/json' },
-      signal: controller?.signal,
+      timeoutMs,
+      maxRetries: 0,
+      skipAuth: true,
+      throwOnHttpError: false,
     });
 
-    const elapsed = Math.round(
-      (typeof performance !== 'undefined' ? performance.now() : Date.now()) - startedAt
-    );
-
-    if (!response.ok) {
+    if (envelope.status < 200 || envelope.status >= 300) {
       return {
         ok: false,
         aiConfigured: false,
-        latencyMs: elapsed,
+        latencyMs: envelope.latencyMs,
         serverTimestamp: null,
-        errorMessage: `HTTP ${response.status}`,
+        errorMessage: `HTTP ${envelope.status}`,
       };
     }
 
-    const payload = (await response.json()) as {
-      ok?: boolean;
-      aiConfigured?: boolean;
-      timestamp?: string;
-    };
+    const payload = envelope.data ?? ({} as Partial<ApiHealthPayload>);
 
     return {
       ok: payload.ok === true,
       aiConfigured: payload.aiConfigured === true,
-      latencyMs: elapsed,
+      latencyMs: envelope.latencyMs,
       serverTimestamp: typeof payload.timestamp === 'string' ? payload.timestamp : null,
     };
   } catch (err: unknown) {
+    const msg =
+      err instanceof AppError
+        ? err.technicalDetail
+        : err instanceof Error
+          ? err.message
+          : 'Server tidak terjangkau';
     return {
       ok: false,
       aiConfigured: false,
       latencyMs: null,
       serverTimestamp: null,
-      errorMessage: err instanceof Error ? err.message : 'Server tidak terjangkau',
+      errorMessage: msg,
     };
-  } finally {
-    if (timeoutHandle !== null) {
-      clearTimeout(timeoutHandle);
-    }
   }
 }
 

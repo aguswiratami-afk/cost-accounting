@@ -35,7 +35,7 @@ export function CostAllocationWorkspace({
 }: {
   initialTab?: 'centers' | 'allocation';
 }) {
-  const { session, activeMembership, effectiveRole, canAccess } = useAppSession();
+  const { session, activeUserId, activeMembership, effectiveRole, canAccess } = useAppSession();
   const [activeTab, setActiveTab] = useState<'centers' | 'allocation'>(initialTab);
   const [catalog, setCatalog] = useState<LedgerMasterCatalog | null>(null);
   const [transactions, setTransactions] = useState<DomainTransactionRecord[]>([]);
@@ -56,7 +56,7 @@ export function CostAllocationWorkspace({
     setActiveTab(initialTab);
   }, [initialTab]);
 
-  const userId = session?.user?.id ?? '11111111-1111-4111-8111-111111111111';
+  const userId = activeUserId;
 
   const loadData = useCallback(async () => {
     const bundle = await transactionLedgerStore.loadLedgerBundle(
@@ -65,6 +65,18 @@ export function CostAllocationWorkspace({
     );
     setCatalog(bundle.catalog);
     setTransactions(bundle.transactions);
+    if (typeof window !== 'undefined' && window.localStorage) {
+      try {
+        const raw = window.localStorage.getItem(
+          `cost_os_last_allocation_v1::${userId}::${bundle.catalog.organizationId}`
+        );
+        if (raw) {
+          setRunOutput(JSON.parse(raw) as AllocationRunOutput);
+        }
+      } catch {
+        // Ignore malformed cache
+      }
+    }
   }, [userId, activeMembership?.organizationId]);
 
   useEffect(() => {
@@ -246,18 +258,45 @@ export function CostAllocationWorkspace({
         },
       });
     } catch (err) {
-      setRunError(err instanceof Error ? err.message : 'Allocation calculation failed');
+      setRunError(err instanceof Error ? err.message : 'Kalkulasi alokasi biaya gagal');
     }
   };
 
-  const persistAllocationToSupabase = async () => {
-    if (!runOutput || !catalog || catalog.mode !== 'SUPABASE_LIVE' || !isSupabaseConfigured()) {
+  const persistAllocationRun = async () => {
+    if (!runOutput || !catalog) return;
+    if (catalog.mode !== 'SUPABASE_LIVE' || !isSupabaseConfigured()) {
+      setPersistingRun(true);
+      setRunError(null);
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          window.localStorage.setItem(
+            `cost_os_last_allocation_v1::${userId}::${catalog.organizationId}`,
+            JSON.stringify(runOutput)
+          );
+        }
+        auditService.recordAuditEvent(serviceCtx, {
+          module: 'costing',
+          action: `costing.allocation.save_${runOutput.method.toLowerCase()}`,
+          entityType: 'cost_allocation_runs',
+          resultStatus: 'SUCCESS',
+          metadata: {
+            method: runOutput.method,
+            totalPoolAmount: runOutput.totalPoolAmount,
+            reconciliationVariance: runOutput.reconciliationVariance,
+          },
+        });
+        setSaveNotice(`Hasil alokasi ${runOutput.method} berhasil disimpan ke penyimpanan workspace lokal.`);
+      } catch (err) {
+        setRunError(toAppError(err, 'UNEXPECTED').userMessage);
+      } finally {
+        setPersistingRun(false);
+      }
       return;
     }
     const openPeriod =
       catalog.periods.find((p) => p.status === 'OPEN') ?? catalog.periods[0];
     if (!openPeriod) {
-      setRunError('No accounting period found for allocation run persistence.');
+      setRunError('Periode akuntansi aktif tidak ditemukan untuk menyimpan hasil alokasi.');
       return;
     }
 
@@ -325,7 +364,7 @@ export function CostAllocationWorkspace({
         if (detErr) throw toAppError(detErr, 'DATABASE');
       }
 
-      setSaveNotice(`Persisted ${runOutput.method} allocation run (${runRow.id.slice(0, 8)}) to PostgreSQL.`);
+      setSaveNotice(`Hasil alokasi ${runOutput.method} (${runRow.id.slice(0, 8)}) berhasil disimpan ke PostgreSQL.`);
     } catch (err) {
       setRunError(toAppError(err, 'DATABASE').userMessage);
     } finally {
@@ -346,11 +385,11 @@ export function CostAllocationWorkspace({
   }, [runOutput]);
 
   const ccColumns: DataColumn<CostCenterSummaryRow>[] = [
-    { key: 'code', header: 'Code', render: (c) => <span className="font-mono text-accent">{c.code}</span> },
+    { key: 'code', header: 'Kode', render: (c) => <span className="font-mono text-accent">{c.code}</span> },
     { key: 'name', header: 'Cost Center', render: (c) => c.name },
     {
       key: 'txCount',
-      header: 'Tx Count',
+      header: 'Jml Tx',
       align: 'right',
       render: (c) => <span className="font-mono tabular-nums">{c.txCount}</span>,
     },
@@ -368,7 +407,7 @@ export function CostAllocationWorkspace({
     },
     {
       key: 'total',
-      header: `Total Accumulated (${funcCurrency})`,
+      header: `Total Terakumulasi (${funcCurrency})`,
       align: 'right',
       render: (c) => (
         <span className="font-semibold text-ink-primary">
@@ -379,24 +418,24 @@ export function CostAllocationWorkspace({
   ];
 
   const detailColumns: DataColumn<AllocationDetailLine>[] = [
-    { key: 'step', header: 'Step', render: (l) => <span className="font-mono">#{l.stepOrder}</span> },
+    { key: 'step', header: 'Tahap', render: (l) => <span className="font-mono">#{l.stepOrder}</span> },
     { key: 'source', header: 'Source Pool', render: (l) => <span className="font-mono">{l.sourcePoolId}</span> },
-    { key: 'receiver', header: 'Target Receiver', render: (l) => l.receiverId },
+    { key: 'receiver', header: 'Cost Center / Objek Penerima', render: (l) => l.receiverId },
     {
       key: 'driver',
-      header: 'Driver Qty',
+      header: 'Kuantitas Driver',
       align: 'right',
       render: (l) => formatTabularNumber(l.driverQuantity, 2),
     },
     {
       key: 'rate',
-      header: 'Rate / Driver Unit',
+      header: 'Tarif / Unit Driver',
       align: 'right',
       render: (l) => formatTabularNumber(l.allocationRate, 4),
     },
     {
       key: 'allocated',
-      header: `Allocated (${funcCurrency})`,
+      header: `Teralokasi (${funcCurrency})`,
       align: 'right',
       render: (l) => (
         <span className="font-semibold text-positive">
@@ -406,7 +445,7 @@ export function CostAllocationWorkspace({
     },
     {
       key: 'share',
-      header: 'Share %',
+      header: 'Porsi %',
       align: 'right',
       render: (l) =>
         runOutput && d(runOutput.totalPoolAmount).gt(0)
@@ -420,10 +459,10 @@ export function CostAllocationWorkspace({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-            Cost Centers &amp; Cost Allocation Engine
+            Pusat Biaya (Cost Centers) &amp; Mesin Alokasi Biaya
           </h1>
           <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-            Departmental cost accumulation and deterministic Direct, Step-Down, Reciprocal, and Activity-Based Costing (ABC) allocation with zero-residual pool reconciliation.
+            Akumulasi biaya departemen dan mesin alokasi deterministik metode Direct, Step-Down, Reciprocal, serta Activity-Based Costing (ABC) dengan rekonsiliasi pool nol residu.
           </p>
         </div>
 
@@ -433,22 +472,22 @@ export function CostAllocationWorkspace({
             variant={activeTab === 'centers' ? 'primary' : 'secondary'}
             onClick={() => setActiveTab('centers')}
           >
-            Cost Centers ({costCenterRows.length})
+            Pusat Biaya ({costCenterRows.length})
           </Button>
           <Button
             size="sm"
             variant={activeTab === 'allocation' ? 'primary' : 'secondary'}
             onClick={() => setActiveTab('allocation')}
           >
-            Allocation Engine
+            Mesin Alokasi Biaya
           </Button>
         </div>
       </div>
 
       {activeTab === 'centers' && (
         <SurfacePanel
-          title="Cost Center Accumulation Ledger"
-          subtitle={`Aggregated Direct vs Indirect costs from active transactions (${funcCurrency}).`}
+          title="Ledger Akumulasi Cost Center"
+          subtitle={`Agregasi biaya Direct vs Indirect dari transaksi aktif (${funcCurrency}).`}
           action={
             <Button
               size="sm"
@@ -458,7 +497,7 @@ export function CostAllocationWorkspace({
                 setActiveTab('allocation');
               }}
             >
-              Load Indirect Pool ({formatTabularNumber(ledgerIndirectPoolTotal, scale)}) into Engine
+              Muat Indirect Pool ({formatTabularNumber(ledgerIndirectPoolTotal, scale)}) ke Engine
             </Button>
           }
         >
@@ -469,8 +508,8 @@ export function CostAllocationWorkspace({
       {activeTab === 'allocation' && (
         <div className="space-y-6">
           <SurfacePanel
-            title="Allocation Rule & Driver Setup"
-            subtitle="Configure overhead pool, driver quantities, and execute a zero-drift decimal allocation preview."
+            title="Pengaturan Aturan Alokasi & Cost Driver"
+            subtitle="Konfigurasikan overhead pool, kuantitas driver, dan jalankan pratinjau alokasi desimal presisi penuh tanpa selisih pembulatan."
             action={
               <div className="flex items-center gap-2">
                 <Button
@@ -478,7 +517,7 @@ export function CostAllocationWorkspace({
                   variant="secondary"
                   onClick={() => setPoolAmount(ledgerIndirectPoolTotal)}
                 >
-                  Sync Indirect Pool from Ledger
+                  Sinkronkan Pool dari Ledger
                 </Button>
                 <Button
                   size="sm"
@@ -486,14 +525,14 @@ export function CostAllocationWorkspace({
                   disabled={!canCalculate}
                   onClick={executeAllocationPreview}
                 >
-                  Run Allocation Preview
+                  Jalankan Pratinjau Alokasi
                 </Button>
               </div>
             }
           >
             {runError && (
               <div className="mb-4">
-                <Alert tone="negative" title="Allocation Validation Error">
+                <Alert tone="negative" title="Validasi Alokasi Gagal">
                   {runError}
                 </Alert>
               </div>
@@ -501,20 +540,20 @@ export function CostAllocationWorkspace({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <SelectInput
-                label="Allocation Method"
+                label="Metode Alokasi"
                 value={method}
                 onChange={(e) =>
                   setMethod(e.target.value as 'DIRECT' | 'STEP_DOWN' | 'RECIPROCAL' | 'ABC')
                 }
                 options={[
                   { value: 'DIRECT', label: 'Direct Method' },
-                  { value: 'STEP_DOWN', label: 'Step-Down (Sequential)' },
+                  { value: 'STEP_DOWN', label: 'Step-Down (Sekuensial)' },
                   { value: 'RECIPROCAL', label: 'Reciprocal (Linear Solver)' },
                   { value: 'ABC', label: 'Activity-Based Costing (ABC)' },
                 ]}
               />
               <TextInput
-                label={`Cost Pool Amount (${funcCurrency})`}
+                label={`Nominal Cost Pool (${funcCurrency})`}
                 value={poolAmount}
                 onChange={(e) => setPoolAmount(e.target.value)}
                 className="text-right font-mono tabular-nums"
@@ -532,7 +571,7 @@ export function CostAllocationWorkspace({
                 className="text-right font-mono tabular-nums"
               />
               <TextInput
-                label={`CC-ADM-01 / Other (${driverUnitLabel})`}
+                label={`CC-ADM-01 / Lainnya (${driverUnitLabel})`}
                 value={driverCorp}
                 onChange={(e) => setDriverCorp(e.target.value)}
                 className="text-right font-mono tabular-nums"
@@ -542,7 +581,7 @@ export function CostAllocationWorkspace({
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <div className="w-64">
                 <TextInput
-                  label="Cost Driver Label"
+                  label="Label Cost Driver"
                   value={driverUnitLabel}
                   onChange={(e) => setDriverUnitLabel(e.target.value)}
                 />
@@ -552,24 +591,22 @@ export function CostAllocationWorkspace({
 
           {runOutput && (
             <SurfacePanel
-              title={`Allocation Preview · ${runOutput.method}`}
-              subtitle={`Expected Pool: ${formatTabularNumber(runOutput.totalPoolAmount, scale)} ${funcCurrency} · Allocated Total: ${formatTabularNumber(runOutput.totalAllocatedAmount, scale)} ${funcCurrency} · Unallocated Residual: ${formatTabularNumber(runOutput.reconciliationVariance, 6)}`}
+              title={`Hasil Alokasi · ${runOutput.method}`}
+              subtitle={`Target Pool: ${formatTabularNumber(runOutput.totalPoolAmount, scale)} ${funcCurrency} · Total Teralokasi: ${formatTabularNumber(runOutput.totalAllocatedAmount, scale)} ${funcCurrency} · Sisa Tak Teralokasi: ${formatTabularNumber(runOutput.reconciliationVariance, 6)}`}
               action={
-                catalog?.mode === 'SUPABASE_LIVE' ? (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    disabled={!canCalculate || persistingRun}
-                    onClick={() => void persistAllocationToSupabase()}
-                  >
-                    {persistingRun ? 'Persisting...' : 'Persist Allocation Run'}
-                  </Button>
-                ) : undefined
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={!canCalculate || persistingRun}
+                  onClick={() => void persistAllocationRun()}
+                >
+                  {persistingRun ? 'Menyimpan...' : 'Simpan Hasil Alokasi'}
+                </Button>
               }
             >
               {saveNotice && (
                 <div className="mb-4">
-                  <Alert tone="positive" title="Allocation Persisted">
+                  <Alert tone="positive" title="Alokasi Tersimpan">
                     {saveNotice}
                   </Alert>
                 </div>
@@ -580,12 +617,12 @@ export function CostAllocationWorkspace({
                     tone={poolRecon.passed ? 'positive' : 'negative'}
                     title={
                       poolRecon.passed
-                        ? 'Pool Reconciliation Passed (Zero Unallocated Balance)'
-                        : 'Pool Reconciliation Mismatch'
+                        ? 'Rekonsiliasi Pool Lolos (Sisa Saldo 0)'
+                        : 'Selisih Rekonsiliasi Pool Terdeteksi'
                     }
                   >
-                    {poolRecon.description} (Expected: {poolRecon.expectedValue} · Actual:{' '}
-                    {poolRecon.actualValue} · Variance: {poolRecon.varianceValue})
+                    {poolRecon.description} (Target: {poolRecon.expectedValue} · Aktual:{' '}
+                    {poolRecon.actualValue} · Varians: {poolRecon.varianceValue})
                   </Alert>
                 </div>
               )}

@@ -44,7 +44,7 @@ export function CostDetectiveView() {
 
   if (loading) {
     return (
-      <SurfacePanel title="Cost Detective & Savings Verification" subtitle="Memuat mesin deteksi anomali biaya...">
+      <SurfacePanel title="Cost Detective & Verifikasi Penghematan" subtitle="Memuat mesin deteksi anomali biaya...">
         <TableSkeleton rows={4} columns={5} />
       </SurfacePanel>
     );
@@ -139,7 +139,7 @@ export function CostDetectiveView() {
     { key: 'impact', header: `Est. Dampak (${currency})`, align: 'right', render: (dItem) => formatTabularNumber(dItem.estimatedFinancialImpact, scale) },
     {
       key: 'sev',
-      header: 'Severity',
+      header: 'Tingkat Risiko',
       render: (dItem) => (
         <span className={`font-mono text-[11px] font-semibold ${dItem.severity === 'CRITICAL' ? 'text-negative' : dItem.severity === 'HIGH' ? 'text-warning' : 'text-ink-primary'}`}>
           {dItem.severity}
@@ -171,7 +171,7 @@ export function CostDetectiveView() {
   return (
     <div className="space-y-6">
       <SurfacePanel
-        title="Cost Detective — Anomaly, Inefficiency & Leakage Scanner"
+        title="Cost Detective — Pemindai Anomali, Inefisiensi & Kebocoran Biaya"
         subtitle="Deteksi otomatis berbasis aturan (Threshold, Budget Variance, Duplicate, Unmapped Cost Center) dan statistik (Z-Score & IQR dengan penjaga minimum sampel)."
         action={
           <div className="flex flex-wrap gap-2">
@@ -183,7 +183,7 @@ export function CostDetectiveView() {
                 downloadCsvFile('cost-detective-findings.csv', biIntelligenceService.exportDetectionsCsv(bi.detections))
               }
             >
-              Export CSV
+              Ekspor CSV
             </Button>
             <Button size="sm" disabled={!canAccess('ai:query')} onClick={handleRunScan}>
               Jalankan Pemindaian Cost Detective
@@ -197,11 +197,11 @@ export function CostDetectiveView() {
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
           <TextInput label="Threshold Varians Budget (%)" value={thresholdPct} onChange={(e) => setThresholdPct(e.target.value)} />
           <SelectInput
-            label="Filter Severity"
+            label="Filter Tingkat Risiko"
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
             options={[
-              { value: 'ALL', label: 'Semua Severity' },
+              { value: 'ALL', label: 'Semua Tingkat Risiko' },
               { value: 'CRITICAL', label: 'CRITICAL' },
               { value: 'HIGH', label: 'HIGH' },
               { value: 'MEDIUM', label: 'MEDIUM' },
@@ -228,18 +228,18 @@ export function CostDetectiveView() {
 
         <div className="mt-6">
           <SurfacePanel
-            title="Verified Cost Savings Tracking (Potential → Approved → Implemented → Realized)"
+            title="Pelacakan Penghematan Biaya Terverifikasi (Potential → Approved → Implemented → Realized)"
             subtitle="Mengukur penghematan biaya nyata dengan baseline historis, periode perbandingan, dan bukti verifikasi."
           >
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
               <SelectInput
-                label="Tahap Savings"
+                label="Tahap Penghematan (Savings)"
                 value={savStage}
                 onChange={(e) => setSavStage(e.target.value as CostSavingsRecord['savingsStage'])}
                 options={[
-                  { value: 'POTENTIAL', label: 'POTENTIAL' },
-                  { value: 'APPROVED', label: 'APPROVED (Membutuhkan Izin Approve)' },
-                  { value: 'IMPLEMENTED', label: 'IMPLEMENTED' },
+                  { value: 'POTENTIAL', label: 'POTENTIAL (Potensi)' },
+                  { value: 'APPROVED', label: 'APPROVED (Butuh Persetujuan)' },
+                  { value: 'IMPLEMENTED', label: 'IMPLEMENTED (Diterapkan)' },
                   { value: 'REALIZED', label: 'REALIZED (Terverifikasi Keuangan)' },
                 ]}
               />

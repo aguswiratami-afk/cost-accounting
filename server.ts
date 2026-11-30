@@ -1,4 +1,4 @@
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { z } from 'zod';
-import { hasPermission } from './src/lib/rbac.ts';
+import { hasPermission, ROLE_DEFINITIONS } from './src/lib/rbac.ts';
 import type { RoleCode } from './src/types/domain.ts';
+import { checkAuthRateLimit } from './src/server/apiAuth.ts';
+import { createApiV1Router } from './src/server/apiV1Router.ts';
 
 dotenv.config();
 
@@ -114,7 +116,21 @@ function createGeminiClient(): GoogleGenAI | null {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '1mb' }));
+
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -122,12 +138,26 @@ async function startServer() {
       ok: true,
       status: 'ACTIVE',
       service: 'cost-intelligence-os',
+      apiVersion: 'v1',
+      openApiSpec: '/api/v1/openapi.json',
       aiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
       timestamp: new Date().toISOString(),
     });
   });
 
+  app.use('/api/v1', createApiV1Router());
+
   app.post('/api/ai/analyze', async (req: Request, res: Response) => {
+    const clientIp = req.ip || 'unknown';
+    if (!checkAuthRateLimit(`ai:${clientIp}`)) {
+      res.status(429).json({
+        ok: false,
+        code: 'RATE_LIMITED',
+        message: 'Terlalu banyak permintaan analisis AI. Tunggu 1 menit sebelum mencoba kembali.',
+      });
+      return;
+    }
+
     const parsed = AnalyzeRequestSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({
@@ -141,7 +171,8 @@ async function startServer() {
     const { module, question, roleCode, organizationId, dataPeriod, contextPayload } = parsed.data;
 
     // Enforce server-side RBAC check before touching any AI model
-    if (!hasPermission(roleCode as RoleCode, 'ai:query')) {
+    const isKnownRole = Object.prototype.hasOwnProperty.call(ROLE_DEFINITIONS, roleCode);
+    if (!isKnownRole || !hasPermission(roleCode as RoleCode, 'ai:query')) {
       res.status(403).json({
         code: 'AUTHZ_AI_DENIED',
         message: `Role "${roleCode}" tidak memiliki izin "ai:query" untuk menjalankan AI Analyst.`,
@@ -237,6 +268,30 @@ async function startServer() {
       }
     });
   }
+
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+      res.status(400).json({
+        ok: false,
+        code: 'VAL_INVALID_JSON',
+        message: 'Payload JSON tidak valid.',
+      });
+      return;
+    }
+    const status =
+      typeof err === 'object' && err !== null && 'status' in err && typeof (err as { status?: unknown }).status === 'number'
+        ? (err as { status: number }).status
+        : 500;
+    res.status(status >= 400 && status < 600 ? status : 500).json({
+      ok: false,
+      code: 'INTERNAL_SERVER_ERROR',
+      message: IS_PROD
+        ? 'Terjadi kesalahan internal pada server.'
+        : err instanceof Error
+          ? err.message
+          : 'Unexpected server error',
+    });
+  });
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Cost Intelligence OS] Server listening on http://0.0.0.0:${PORT} (${IS_PROD ? 'production' : 'development'})`);

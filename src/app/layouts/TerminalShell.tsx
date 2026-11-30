@@ -37,14 +37,14 @@ export function TerminalShell({
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          aria-label="Close navigation menu"
+          aria-label="Tutup menu navigasi"
           className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-md text-ink-secondary hover:text-ink-primary hover:bg-elevated"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Primary Navigation">
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Navigasi Utama">
         {NAV_GROUPS.map((group) => (
           <div key={group.id}>
             <p className="px-2.5 mb-1.5 text-xs font-medium text-ink-muted">
@@ -69,7 +69,7 @@ export function TerminalShell({
                       {!permitted && (
                         <Lock
                           className="w-3 h-3 text-ink-muted shrink-0"
-                          aria-label="Permission restricted for current inspection role"
+                          aria-label="Akses dibatasi untuk role saat ini"
                         />
                       )}
                     </button>
@@ -111,7 +111,7 @@ export function TerminalShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
+              aria-label="Buka menu navigasi"
               className="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-md text-ink-secondary hover:text-ink-primary hover:bg-elevated shrink-0"
             >
               <Menu className="w-4 h-4" />
@@ -134,7 +134,7 @@ export function TerminalShell({
               size="sm"
               variant="ghost"
               onClick={toggleTheme}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              aria-label={`Ubah ke ${theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}`}
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4" aria-hidden="true" />
@@ -142,7 +142,7 @@ export function TerminalShell({
                 <Moon className="w-4 h-4" aria-hidden="true" />
               )}
               <span className="hidden sm:inline">
-                {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+                {theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
               </span>
             </Button>
 

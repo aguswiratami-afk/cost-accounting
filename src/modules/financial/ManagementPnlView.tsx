@@ -37,7 +37,7 @@ interface PnlLineRow {
 }
 
 export function ManagementPnlView() {
-  const { session, activeUserId, activeMembership, effectiveRole } = useAppSession();
+  const { activeUserId, activeMembership, effectiveRole } = useAppSession();
   const [catalog, setCatalog] = useState<LedgerMasterCatalog | null>(null);
   const [transactions, setTransactions] = useState<DomainTransactionRecord[]>([]);
   const [periodId, setPeriodId] = useState('ALL');
@@ -48,12 +48,12 @@ export function ManagementPnlView() {
 
   const loadData = useCallback(async () => {
     const bundle = await transactionLedgerStore.loadLedgerBundle(
-      session?.user?.id,
+      activeUserId,
       activeMembership?.organizationId
     );
     setCatalog(bundle.catalog);
     setTransactions(bundle.transactions);
-  }, [session?.user?.id, activeMembership?.organizationId]);
+  }, [activeUserId, activeMembership?.organizationId]);
 
   useEffect(() => {
     void loadData();
@@ -153,7 +153,7 @@ export function ManagementPnlView() {
     const pnlRows: PnlLineRow[] = [
       {
         id: 'gross-rev',
-        label: 'Gross Revenue & Other Income',
+        label: 'Pendapatan Kotor & Pendapatan Lain (Gross Revenue)',
         section: 'REVENUE',
         formulaTag: 'SUM(REVENUE + OTHER_INCOME)',
         amount: grossRev,
@@ -162,7 +162,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'discounts',
-        label: 'Less: Sales Returns & Trade Discounts',
+        label: 'Dikurangi: Retur Penjualan & Diskon Dagang',
         section: 'REVENUE',
         formulaTag: 'SUM(DISCOUNT + SALES_RETURN)',
         amount: roundAmount(d(discRet).negated()),
@@ -171,7 +171,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'net-rev',
-        label: 'Net Revenue',
+        label: 'Pendapatan Bersih (Net Revenue)',
         section: 'SUMMARY',
         formulaTag: 'NET_REVENUE@1.0.0',
         amount: netRev,
@@ -181,7 +181,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'dm',
-        label: 'Direct Material Cost',
+        label: 'Biaya Bahan Baku Langsung (Direct Material)',
         section: 'COGS',
         formulaTag: 'DIRECT_MATERIAL_COST',
         amount: dmAmt,
@@ -190,7 +190,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'dl',
-        label: 'Direct Labor Cost',
+        label: 'Biaya Tenaga Kerja Langsung (Direct Labor)',
         section: 'COGS',
         formulaTag: 'DIRECT_LABOR_COST',
         amount: dlAmt,
@@ -199,7 +199,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'moh',
-        label: 'Manufacturing Overhead',
+        label: 'Overhead Pabrik (Manufacturing Overhead)',
         section: 'COGS',
         formulaTag: 'MANUFACTURING_OVERHEAD',
         amount: mohAmt,
@@ -208,7 +208,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'gross-profit',
-        label: 'Gross Profit',
+        label: 'Laba Kotor (Gross Profit)',
         section: 'SUMMARY',
         formulaTag: 'GROSS_PROFIT@1.0.0',
         amount: grossProfit,
@@ -218,7 +218,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'opex',
-        label: 'Operating, Admin, Selling & Marketing Expenses',
+        label: 'Beban Operasional, Administrasi, Penjualan & Pemasaran (OpEx)',
         section: 'OPEX',
         formulaTag: 'SUM(OPEX_CLASSES)',
         amount: opexAmt,
@@ -227,7 +227,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'ebit',
-        label: 'Operating Profit (EBIT)',
+        label: 'Laba Operasional (Operating Profit / EBIT)',
         section: 'SUMMARY',
         formulaTag: 'OPERATING_PROFIT@1.0.0',
         amount: ebit,
@@ -239,7 +239,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'fin-tax',
-        label: 'Financial Expenses, Taxes & Non-Operating Charges',
+        label: 'Beban Keuangan, Pajak & Beban Non-Operasional',
         section: 'OTHER',
         formulaTag: 'FIN + TAX + OTHER_EXP',
         amount: finTaxAmt,
@@ -248,7 +248,7 @@ export function ManagementPnlView() {
       },
       {
         id: 'net-profit',
-        label: 'Net Profit / (Loss)',
+        label: 'Laba / (Rugi) Bersih (Net Profit / Loss)',
         section: 'SUMMARY',
         formulaTag: 'EBIT - NON_OPERATING_AND_TAX',
         amount: netProfit,
@@ -298,7 +298,7 @@ export function ManagementPnlView() {
   const columns: DataColumn<PnlLineRow>[] = [
     {
       key: 'label',
-      header: 'Management P&L Line Item',
+      header: 'Pos Laporan Management P&L',
       render: (r) => (
         <span className={r.isSummary ? 'font-semibold text-ink-primary' : 'text-ink-secondary pl-3'}>
           {r.label}
@@ -312,7 +312,7 @@ export function ManagementPnlView() {
     },
     {
       key: 'amount',
-      header: `Amount (${funcCurrency})`,
+      header: `Nominal (${funcCurrency})`,
       align: 'right',
       render: (r) => (
         <span
@@ -340,7 +340,7 @@ export function ManagementPnlView() {
     },
     {
       key: 'drill',
-      header: 'Traceability',
+      header: 'Ketertelusuran',
       align: 'right',
       render: (r) => (
         <button
@@ -348,7 +348,7 @@ export function ManagementPnlView() {
           onClick={() => setDrilldownRow(r)}
           className="text-xs font-mono text-accent hover:underline"
         >
-          {r.matchingTransactions.length} tx · Drill down
+          {r.matchingTransactions.length} tx · Lihat Transaksi
         </button>
       ),
     },
@@ -359,35 +359,35 @@ export function ManagementPnlView() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-            Management P&amp;L &amp; Financial Reports
+            Laporan Laba Rugi Manajemen (Management P&amp;L)
           </h1>
           <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-            Contribution and absorption profitability statement computed with 28-digit decimal precision and click-through ledger auditability.
+            Laporan profitabilitas kontribusi dan absorpsi yang dihitung dengan presisi 28-digit desimal, lengkap dengan audit drill-down langsung ke sumber transaksi.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-44">
             <SelectInput
-              aria-label="Filter P&L period"
+              aria-label="Filter periode P&L"
               value={periodId}
               onChange={(e) => setPeriodId(e.target.value)}
               options={[
-                { value: 'ALL', label: 'All Periods' },
+                { value: 'ALL', label: 'Semua Periode' },
                 ...(catalog?.periods ?? []).map((p) => ({ value: p.id, label: p.name })),
               ]}
             />
           </div>
-          <div className="w-52">
+          <div className="w-56">
             <SelectInput
-              aria-label="Posting status scope"
+              aria-label="Cakupan status posting"
               value={postingScope}
               onChange={(e) =>
                 setPostingScope(e.target.value as 'POSTED_ONLY' | 'INCLUDE_PENDING')
               }
               options={[
-                { value: 'INCLUDE_PENDING', label: 'Posted + Unposted Preview' },
-                { value: 'POSTED_ONLY', label: 'Audited Posted Only' },
+                { value: 'INCLUDE_PENDING', label: 'Posted + Pratinjau Unposted' },
+                { value: 'POSTED_ONLY', label: 'Hanya Posted Teraudit' },
               ]}
             />
           </div>
@@ -399,16 +399,14 @@ export function ManagementPnlView() {
       </div>
 
       {unpostedCount > 0 && (
-        <Alert tone="warning" title="Data Completeness Disclosure">
-          {unpostedCount} unposted transaction(s) (DRAFT / SUBMITTED / APPROVED) exist in the
-          selected period. Toggle scope between &ldquo;Audited Posted Only&rdquo; and
-          &ldquo;Posted + Unposted Preview&rdquo; to verify pending operational impact.
+        <Alert tone="warning" title="Keterbukaan Kelengkapan Data (Data Completeness)">
+          Terdapat {unpostedCount} transaksi belum posting (DRAFT / SUBMITTED / APPROVED) pada periode terpilih. Ubah cakupan antara &ldquo;Hanya Posted Teraudit&rdquo; dan &ldquo;Posted + Pratinjau Unposted&rdquo; untuk mengevaluasi dampak operasional berjalan.
         </Alert>
       )}
 
       <SurfacePanel
-        title="Income Statement (Management View)"
-        subtitle={`Base Currency: ${funcCurrency} · Operating Leverage (DOL): ${
+        title="Laporan Laba Rugi (Management View)"
+        subtitle={`Mata Uang Dasar: ${funcCurrency} · Operating Leverage (DOL): ${
           dolInfo.feasible
             ? `${dolInfo.degreeOfOperatingLeverage}x`
             : dolInfo.warning ?? 'N/A'
@@ -429,30 +427,30 @@ export function ManagementPnlView() {
         {drilldownRow && (
           <div className="space-y-3">
             <p className="text-xs text-ink-secondary">
-              Line Formula: <span className="font-mono text-ink-primary">{drilldownRow.formulaTag}</span> ·
+              Formula Pos: <span className="font-mono text-ink-primary">{drilldownRow.formulaTag}</span> ·
               Total: <span className="font-mono font-semibold text-ink-primary">{funcCurrency} {formatTabularNumber(drilldownRow.amount, scale)}</span>
             </p>
             <DataTable
               columns={[
                 {
                   key: 'num',
-                  header: 'Tx #',
+                  header: 'No. Tx',
                   render: (tx) => <span className="font-mono text-accent">{tx.transactionNumber}</span>,
                 },
-                { key: 'date', header: 'Date', render: (tx) => tx.transactionDate },
-                { key: 'cls', header: 'Classification', render: (tx) => tx.classificationCode },
+                { key: 'date', header: 'Tanggal', render: (tx) => tx.transactionDate },
+                { key: 'cls', header: 'Klasifikasi', render: (tx) => tx.classificationCode },
                 { key: 'status', header: 'Status', render: (tx) => tx.status },
                 {
                   key: 'amt',
-                  header: `Base (${funcCurrency})`,
+                  header: `Dasar (${funcCurrency})`,
                   align: 'right',
                   render: (tx) => formatTabularNumber(tx.functionalAmount, scale),
                 },
               ]}
               rows={drilldownRow.matchingTransactions}
               getRowKey={(tx) => tx.id}
-              emptyTitle="No source transactions"
-              emptyDescription="No transactions in the active period/posting filter contributed to this P&L row."
+              emptyTitle="Tidak ada transaksi sumber"
+              emptyDescription="Tidak ditemukan transaksi pada filter periode dan status posting aktif yang membentuk pos P&L ini."
             />
           </div>
         )}

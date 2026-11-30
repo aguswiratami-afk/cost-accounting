@@ -42,14 +42,14 @@ const STATUS_TONE_CLASS: Record<string, string> = {
 
 export function TransactionsPage({
   initialImpactFilter = 'ALL',
-  pageHeading = 'Financial Transactions Ledger',
-  pageSubtitle = 'Multi-currency transaction capture, 18 cross-industry classifications, CSV batch import, approval governance, and immutable posting.',
+  pageHeading = 'Buku Besar Transaksi Keuangan',
+  pageSubtitle = 'Catat transaksi multi-mata uang, 18 klasifikasi lintas industri, batch import CSV, approval berjenjang, dan posting ledger yang immutable.',
 }: {
   initialImpactFilter?: ImpactDirectionFilter;
   pageHeading?: string;
   pageSubtitle?: string;
 }) {
-  const { session, activeUserId, effectiveRole, activeMembership, canAccess } = useAppSession();
+  const { activeUserId, effectiveRole, activeMembership, canAccess } = useAppSession();
   const [activeTab, setActiveTab] = useState<PageTab>('ledger');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export function TransactionsPage({
     setErrorMsg(null);
     try {
       const bundle = await transactionLedgerStore.loadLedgerBundle(
-        session?.user?.id,
+        activeUserId,
         activeMembership?.organizationId
       );
       setCatalog(bundle.catalog);
@@ -110,7 +110,7 @@ export function TransactionsPage({
     } finally {
       setLoading(false);
     }
-  }, [session?.user?.id, activeMembership?.organizationId]);
+  }, [activeUserId, activeMembership?.organizationId]);
 
   useEffect(() => {
     void loadData();
@@ -299,7 +299,7 @@ export function TransactionsPage({
   const columns: DataColumn<DomainTransactionRecord>[] = [
     {
       key: 'transactionNumber',
-      header: 'Tx Number',
+      header: 'Nomor Transaksi',
       sortable: true,
       hidden: hiddenColumns.has('transactionNumber'),
       render: (row) => (
@@ -308,7 +308,7 @@ export function TransactionsPage({
     },
     {
       key: 'transactionDate',
-      header: 'Date',
+      header: 'Tanggal',
       sortable: true,
       hidden: hiddenColumns.has('transactionDate'),
       render: (row) => (
@@ -317,7 +317,7 @@ export function TransactionsPage({
     },
     {
       key: 'classificationCode',
-      header: 'Classification',
+      header: 'Klasifikasi',
       sortable: true,
       hidden: hiddenColumns.has('classificationCode'),
       render: (row) => (
@@ -326,7 +326,7 @@ export function TransactionsPage({
     },
     {
       key: 'description',
-      header: 'Description',
+      header: 'Deskripsi',
       hidden: hiddenColumns.has('description'),
       render: (row) => (
         <span className="text-ink-secondary max-w-[220px] truncate block" title={row.description}>
@@ -340,13 +340,13 @@ export function TransactionsPage({
       hidden: hiddenColumns.has('costCenter'),
       render: (row) => (
         <span className="font-mono text-ink-secondary">
-          {row.costCenterId ? costCenterLookup.get(row.costCenterId) ?? 'Mapped' : '—'}
+          {row.costCenterId ? costCenterLookup.get(row.costCenterId) ?? 'Terpetakan' : '—'}
         </span>
       ),
     },
     {
       key: 'netAmount',
-      header: 'Original Net',
+      header: 'Net Asal',
       align: 'right',
       sortable: true,
       hidden: hiddenColumns.has('netAmount'),
@@ -361,7 +361,7 @@ export function TransactionsPage({
     },
     {
       key: 'functionalAmount',
-      header: `Base (${funcCurrency})`,
+      header: `Nilai Dasar (${funcCurrency})`,
       align: 'right',
       sortable: true,
       hidden: hiddenColumns.has('functionalAmount'),
@@ -373,7 +373,7 @@ export function TransactionsPage({
     },
     {
       key: 'approvalStatus',
-      header: 'Approval · Payment',
+      header: 'Approval · Pembayaran',
       hidden: hiddenColumns.has('approvalStatus'),
       render: (row) => (
         <span className="text-ink-secondary">
@@ -383,13 +383,13 @@ export function TransactionsPage({
     },
     {
       key: 'sourceChannel',
-      header: 'Source',
+      header: 'Kanal Sumber',
       hidden: hiddenColumns.has('sourceChannel'),
       render: (row) => <span className="font-mono text-ink-muted">{row.sourceChannel}</span>,
     },
     {
       key: 'status',
-      header: 'Posting Status',
+      header: 'Status Posting',
       sortable: true,
       hidden: hiddenColumns.has('status'),
       render: (row) => (
@@ -402,52 +402,49 @@ export function TransactionsPage({
     <div className="space-y-6">
       {/* Mode & RBAC Banner */}
       {catalog?.mode === 'LOCAL_SANDBOX' ? (
-        <Alert tone="warning" title="Offline / Local Sandbox Mode — Supabase Not Connected">
-          Live remote PostgreSQL persistence is standby until VITE_SUPABASE_URL and an authenticated
-          session are active. Transactions, CSV import batches, and lifecycle transitions run
-          against the validated local browser ledger store using real decimal.js & Zod rules.
+        <Alert tone="warning" title="Mode Ledger Lokal (Offline IndexedDB) — Supabase Standby">
+          Koneksi PostgreSQL cloud berada dalam posisi standby hingga <code>VITE_SUPABASE_URL</code> dan sesi aktif tersedia. Pencatatan transaksi, batch import CSV, dan workflow approval tetap berjalan penuh dengan validasi decimal.js &amp; Zod di penyimpanan lokal browser.
         </Alert>
       ) : (
-        <Alert tone="positive" title="Supabase Live Ledger Active">
-          Transactions and approval audit logs are persisting directly to multi-tenant PostgreSQL
-          under Row-Level Security.
+        <Alert tone="positive" title="Supabase Live Ledger Aktif">
+          Seluruh transaksi dan audit trail persetujuan tersimpan langsung ke PostgreSQL multi-tenant dengan perlindungan Row-Level Security (RLS).
         </Alert>
       )}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Ledger Transactions</p>
+          <p className="text-xs text-ink-secondary">Total Transaksi Ledger</p>
           <p className="text-xl font-semibold font-mono tabular-nums text-ink-primary mt-1">
             {kpi.totalCount}
           </p>
-          <p className="text-xs text-ink-muted mt-1">{kpi.draftCount} draft entries</p>
+          <p className="text-xs text-ink-muted mt-1">{kpi.draftCount} entri berstatus Draft</p>
         </SurfacePanel>
 
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Posted Base Total ({funcCurrency})</p>
+          <p className="text-xs text-ink-secondary">Total Nilai Posted ({funcCurrency})</p>
           <p className="text-xl font-semibold font-mono tabular-nums text-positive mt-1">
             {formatTabularNumber(kpi.postedBaseTotal, funcScale)}
           </p>
-          <p className="text-xs text-ink-muted mt-1">Immutable posted ledger balance</p>
+          <p className="text-xs text-ink-muted mt-1">Saldo ledger posted yang immutable</p>
         </SurfacePanel>
 
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Pending Approval / Posting</p>
+          <p className="text-xs text-ink-secondary">Menunggu Approval / Posting</p>
           <p className="text-xl font-semibold font-mono tabular-nums text-warning mt-1">
             {kpi.pendingReviewCount}
           </p>
           <p className="text-xs text-ink-muted mt-1">
-            SoD Policy: {catalog?.enforceSegregationOfDuties ? 'Enforced' : 'Flexible'}
+            Kebijakan SoD: {catalog?.enforceSegregationOfDuties ? 'Wajib (Enforced)' : 'Fleksibel'}
           </p>
         </SurfacePanel>
 
         <SurfacePanel>
-          <p className="text-xs text-ink-secondary">Offline Outbox Queue</p>
+          <p className="text-xs text-ink-secondary">Antrean Offline Outbox</p>
           <p className="text-xl font-semibold font-mono tabular-nums text-accent mt-1">
             {outbox.filter((o) => o.syncStatus === 'PENDING_SYNC').length}
           </p>
-          <p className="text-xs text-ink-muted mt-1">{batches.length} CSV import batches</p>
+          <p className="text-xs text-ink-muted mt-1">{batches.length} batch import CSV</p>
         </SurfacePanel>
       </div>
 
@@ -477,7 +474,7 @@ export function TransactionsPage({
               onClick={() => setIsEntryOpen(true)}
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              New Transaction
+              Catat Transaksi
             </Button>
           </div>
         }
@@ -490,21 +487,21 @@ export function TransactionsPage({
               variant={activeTab === 'ledger' ? 'primary' : 'ghost'}
               onClick={() => setActiveTab('ledger')}
             >
-              Transaction Ledger ({filteredRows.length})
+              Daftar Transaksi ({filteredRows.length})
             </Button>
             <Button
               size="sm"
               variant={activeTab === 'classifications' ? 'primary' : 'ghost'}
               onClick={() => setActiveTab('classifications')}
             >
-              18 Classifications
+              18 Klasifikasi Biaya &amp; Pendapatan
             </Button>
             <Button
               size="sm"
               variant={activeTab === 'batches' ? 'primary' : 'ghost'}
               onClick={() => setActiveTab('batches')}
             >
-              Import Batches & Outbox ({batches.length + outbox.length})
+              Batch Import &amp; Outbox ({batches.length + outbox.length})
             </Button>
           </div>
 
@@ -512,7 +509,7 @@ export function TransactionsPage({
             <div className="flex items-center gap-2 relative">
               <Button size="sm" variant="secondary" onClick={resetFilters}>
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                Reset Filters
+                Reset Filter
               </Button>
               <Button
                 size="sm"
@@ -520,7 +517,7 @@ export function TransactionsPage({
                 onClick={() => setShowColumnPicker((v) => !v)}
               >
                 <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                Columns
+                Kolom
               </Button>
 
               {showColumnPicker && (
@@ -546,7 +543,7 @@ export function TransactionsPage({
             {/* Multi-dimensional filter grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <SearchInput
-                placeholder="Search number, note, type..."
+                placeholder="Cari nomor, catatan, tipe..."
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -555,7 +552,7 @@ export function TransactionsPage({
               />
               <TextInput
                 type="date"
-                aria-label="Date from"
+                aria-label="Tanggal mulai"
                 value={dateFrom}
                 onChange={(e) => {
                   setDateFrom(e.target.value);
@@ -564,7 +561,7 @@ export function TransactionsPage({
               />
               <TextInput
                 type="date"
-                aria-label="Date to"
+                aria-label="Tanggal akhir"
                 value={dateTo}
                 onChange={(e) => {
                   setDateTo(e.target.value);
@@ -572,14 +569,14 @@ export function TransactionsPage({
                 }}
               />
               <SelectInput
-                aria-label="Filter by classification"
+                aria-label="Filter klasifikasi"
                 value={classFilter}
                 onChange={(e) => {
                   setClassFilter(e.target.value);
                   setPage(1);
                 }}
                 options={[
-                  { value: 'ALL', label: 'All Classifications (18)' },
+                  { value: 'ALL', label: 'Semua Klasifikasi (18)' },
                   ...(catalog?.classifications ?? []).map((c) => ({
                     value: c.code,
                     label: c.name,
@@ -587,41 +584,41 @@ export function TransactionsPage({
                 ]}
               />
               <SelectInput
-                aria-label="Filter by posting status"
+                aria-label="Filter status posting"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
                 options={[
-                  { value: 'ALL', label: 'All Posting Statuses' },
-                  { value: 'DRAFT', label: 'Draft' },
-                  { value: 'SUBMITTED', label: 'Submitted' },
-                  { value: 'APPROVED', label: 'Approved' },
-                  { value: 'POSTED', label: 'Posted' },
-                  { value: 'REVERSED', label: 'Reversed' },
-                  { value: 'REJECTED', label: 'Rejected' },
-                  { value: 'CANCELLED', label: 'Cancelled' },
+                  { value: 'ALL', label: 'Semua Status Posting' },
+                  { value: 'DRAFT', label: 'Draf (Draft)' },
+                  { value: 'SUBMITTED', label: 'Diajukan (Submitted)' },
+                  { value: 'APPROVED', label: 'Disetujui (Approved)' },
+                  { value: 'POSTED', label: 'Terposting (Posted)' },
+                  { value: 'REVERSED', label: 'Dibalik (Reversed)' },
+                  { value: 'REJECTED', label: 'Ditolak (Rejected)' },
+                  { value: 'CANCELLED', label: 'Dibatalkan (Cancelled)' },
                 ]}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <SelectInput
-                aria-label="Filter by branch"
+                aria-label="Filter cabang"
                 value={branchFilter}
                 onChange={(e) => setBranchFilter(e.target.value)}
                 options={[
-                  { value: 'ALL', label: 'All Branches' },
+                  { value: 'ALL', label: 'Semua Cabang (Branch)' },
                   ...(catalog?.branches ?? []).map((b) => ({ value: b.id, label: b.name })),
                 ]}
               />
               <SelectInput
-                aria-label="Filter by department"
+                aria-label="Filter departemen"
                 value={deptFilter}
                 onChange={(e) => setDeptFilter(e.target.value)}
                 options={[
-                  { value: 'ALL', label: 'All Departments' },
+                  { value: 'ALL', label: 'Semua Departemen' },
                   ...(catalog?.departments ?? []).map((dOpt) => ({
                     value: dOpt.id,
                     label: dOpt.name,
@@ -629,20 +626,20 @@ export function TransactionsPage({
                 ]}
               />
               <SelectInput
-                aria-label="Filter by cost center"
+                aria-label="Filter cost center"
                 value={costCenterFilter}
                 onChange={(e) => setCostCenterFilter(e.target.value)}
                 options={[
-                  { value: 'ALL', label: 'All Cost Centers' },
+                  { value: 'ALL', label: 'Semua Cost Center' },
                   ...(catalog?.costCenters ?? []).map((cc) => ({ value: cc.id, label: cc.name })),
                 ]}
               />
               <SelectInput
-                aria-label="Filter by currency"
+                aria-label="Filter mata uang"
                 value={currencyFilter}
                 onChange={(e) => setCurrencyFilter(e.target.value)}
                 options={[
-                  { value: 'ALL', label: 'All Currencies' },
+                  { value: 'ALL', label: 'Semua Mata Uang' },
                   { value: 'IDR', label: 'IDR' },
                   { value: 'USD', label: 'USD' },
                   { value: 'SGD', label: 'SGD' },
@@ -651,15 +648,15 @@ export function TransactionsPage({
                 ]}
               />
               <SelectInput
-                aria-label="Filter by approval status"
+                aria-label="Filter status approval"
                 value={approvalFilter}
                 onChange={(e) => setApprovalFilter(e.target.value)}
                 options={[
-                  { value: 'ALL', label: 'All Approval Statuses' },
-                  { value: 'NOT_REQUIRED', label: 'Not Required' },
-                  { value: 'PENDING', label: 'Pending' },
-                  { value: 'APPROVED', label: 'Approved' },
-                  { value: 'REJECTED', label: 'Rejected' },
+                  { value: 'ALL', label: 'Semua Status Approval' },
+                  { value: 'NOT_REQUIRED', label: 'Tidak Diperlukan (Not Required)' },
+                  { value: 'PENDING', label: 'Menunggu (Pending)' },
+                  { value: 'APPROVED', label: 'Disetujui (Approved)' },
+                  { value: 'REJECTED', label: 'Ditolak (Rejected)' },
                 ]}
               />
             </div>
@@ -671,8 +668,8 @@ export function TransactionsPage({
               isLoading={loading}
               errorMessage={errorMsg}
               onRetry={loadData}
-              emptyTitle="No matching transactions"
-              emptyDescription="Adjust filters or create a manual/CSV transaction entry to populate the ledger."
+              emptyTitle="Tidak ada transaksi yang sesuai"
+              emptyDescription="Sesuaikan filter pencarian atau buat entri transaksi manual / import CSV untuk mengisi ledger."
               page={page}
               totalPages={totalPages}
               onPageChange={setPage}
@@ -689,28 +686,28 @@ export function TransactionsPage({
             columns={[
               {
                 key: 'code',
-                header: 'Code',
+                header: 'Kode',
                 render: (c) => <span className="font-mono text-accent">{c.code}</span>,
               },
-              { key: 'name', header: 'Classification Name', render: (c) => c.name },
+              { key: 'name', header: 'Nama Klasifikasi', render: (c) => c.name },
               {
                 key: 'baseType',
-                header: 'Base Type',
+                header: 'Tipe Dasar',
                 render: (c) => <span className="font-mono text-ink-secondary">{c.baseTransactionType}</span>,
               },
               {
                 key: 'direction',
-                header: 'Impact',
+                header: 'Arah Dampak',
                 render: (c) => c.impactDirection,
               },
               {
                 key: 'defaults',
-                header: 'Default Cost Taxonomy',
+                header: 'Taksonomi Biaya Bawaan',
                 render: (c) => `${c.defaultDirectness} · ${c.defaultCostBehavior}`,
               },
               {
                 key: 'description',
-                header: 'Guidance',
+                header: 'Panduan Penggunaan',
                 render: (c) => <span className="text-ink-secondary">{c.description}</span>,
               },
             ]}
@@ -722,7 +719,7 @@ export function TransactionsPage({
         {activeTab === 'batches' && (
           <div className="space-y-6">
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-ink-primary">CSV Import Batches</p>
+              <p className="text-xs font-semibold text-ink-primary">Riwayat Batch Import CSV</p>
               <DataTable
                 columns={[
                   {
@@ -730,31 +727,31 @@ export function TransactionsPage({
                     header: 'Batch ID',
                     render: (b) => <span className="font-mono text-accent">{b.id}</span>,
                   },
-                  { key: 'fileName', header: 'Source File', render: (b) => b.fileName },
+                  { key: 'fileName', header: 'File Sumber', render: (b) => b.fileName },
                   {
                     key: 'counts',
-                    header: 'Valid / Errors / Total',
+                    header: 'Valid / Error / Total',
                     align: 'right',
                     render: (b) => `${b.validRows} / ${b.errorRows} / ${b.totalRows}`,
                   },
-                  { key: 'status', header: 'Batch Status', render: (b) => b.status },
+                  { key: 'status', header: 'Status Batch', render: (b) => b.status },
                   {
                     key: 'createdAt',
-                    header: 'Timestamp',
+                    header: 'Waktu Unggah',
                     render: (b) => b.createdAt.slice(0, 19).replace('T', ' '),
                   },
                 ]}
                 rows={batches}
                 getRowKey={(b) => b.id}
-                emptyTitle="No CSV import batches yet"
-                emptyDescription="Use Import CSV to validate, deduplicate, and commit batch transactions."
+                emptyTitle="Belum ada batch import CSV"
+                emptyDescription="Gunakan tombol Import CSV untuk memvalidasi, mencegah duplikasi, dan menyimpan transaksi secara massal."
               />
             </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-ink-primary">
-                  Offline Sync Outbox Queue (Idempotent Drafts)
+                  Antrean Offline Sync Outbox (Draft Idempoten)
                 </p>
                 {catalog?.mode === 'SUPABASE_LIVE' && (
                   <Button
@@ -775,7 +772,7 @@ export function TransactionsPage({
                       }
                     }}
                   >
-                    {syncingOutbox ? 'Syncing...' : 'Sync Outbox to Supabase'}
+                    {syncingOutbox ? 'Menyinkronkan...' : 'Sinkronkan Outbox ke Supabase'}
                   </Button>
                 )}
                 {catalog?.mode === 'LOCAL_SANDBOX' && (
@@ -787,7 +784,7 @@ export function TransactionsPage({
                       void loadData();
                     }}
                   >
-                    Reset Sandbox Store
+                    Reset Data Sandbox Lokal
                   </Button>
                 )}
               </div>
@@ -800,21 +797,21 @@ export function TransactionsPage({
                   },
                   {
                     key: 'transactionNumber',
-                    header: 'Transaction #',
+                    header: 'Nomor Transaksi',
                     render: (o) => <span className="font-mono">{o.transactionNumber}</span>,
                   },
-                  { key: 'operationType', header: 'Operation', render: (o) => o.operationType },
+                  { key: 'operationType', header: 'Operasi', render: (o) => o.operationType },
                   {
                     key: 'idempotencyKey',
                     header: 'Idempotency Key',
                     render: (o) => <span className="font-mono text-ink-muted">{o.idempotencyKey}</span>,
                   },
-                  { key: 'syncStatus', header: 'Sync Status', render: (o) => o.syncStatus },
+                  { key: 'syncStatus', header: 'Status Sinkronisasi', render: (o) => o.syncStatus },
                 ]}
                 rows={outbox}
                 getRowKey={(o) => o.operationId}
-                emptyTitle="Outbox queue is empty"
-                emptyDescription="All queued offline entries have been reconciled."
+                emptyTitle="Antrean Outbox kosong"
+                emptyDescription="Seluruh entri offline telah tersinkronisasi dan terekonsiliasi dengan ledger utama."
               />
             </div>
           </div>

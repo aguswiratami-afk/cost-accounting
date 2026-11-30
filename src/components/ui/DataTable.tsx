@@ -38,8 +38,8 @@ export function DataTable<T>({
   isLoading = false,
   errorMessage = null,
   onRetry,
-  emptyTitle = 'No records available',
-  emptyDescription = 'Records will populate here once configured or ingested.',
+  emptyTitle = 'Belum ada data tersedia',
+  emptyDescription = 'Data akan tampil di sini setelah dikonfigurasi atau dicatat ke dalam sistem.',
   page,
   totalPages,
   onPageChange,
@@ -136,7 +136,7 @@ export function DataTable<T>({
       {page !== undefined && totalPages !== undefined && totalPages > 1 && onPageChange && (
         <div className="flex items-center justify-between pt-3 text-xs text-ink-secondary">
           <span className="tabular-nums">
-            Page {page} of {totalPages}
+            Halaman {page} dari {totalPages}
           </span>
           <div className="flex items-center gap-2">
             <Button
@@ -145,7 +145,7 @@ export function DataTable<T>({
               disabled={page <= 1}
               onClick={() => onPageChange(page - 1)}
             >
-              Previous
+              Sebelumnya
             </Button>
             <Button
               size="sm"
@@ -153,7 +153,7 @@ export function DataTable<T>({
               disabled={page >= totalPages}
               onClick={() => onPageChange(page + 1)}
             >
-              Next
+              Berikutnya
             </Button>
           </div>
         </div>

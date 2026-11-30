@@ -32,6 +32,7 @@ import { assertAuthorized, type ServiceContext } from './schemas.ts';
 import type { DomainTransactionRecord } from './transactionService.ts';
 import type { LedgerMasterCatalog } from './transactionLedgerStore.ts';
 import { serializeToSafeCsv, type PlanningBundle } from './planningForecastService.ts';
+import { costOsApi } from '../../api/index.ts';
 import type { CurrencyCode } from '../../types/domain.ts';
 
 export interface ScenarioRecord {
@@ -509,6 +510,27 @@ export const biIntelligenceService = {
   ): Promise<BiIntelligenceBundle> {
     assertAuthorized(ctx, 'intelligence:read');
     return readBiBundle(ctx.userId, catalog, transactions);
+  },
+
+  async updateWorkingCapital(params: {
+    ctx: ServiceContext;
+    catalog: LedgerMasterCatalog;
+    transactions: DomainTransactionRecord[];
+    workingCapital: WorkingCapitalInputs;
+  }): Promise<BiIntelligenceBundle> {
+    assertAuthorized(params.ctx, 'intelligence:read');
+    const bundle = readBiBundle(params.ctx.userId, params.catalog, params.transactions);
+    const next: BiIntelligenceBundle = {
+      ...bundle,
+      workingCapital: {
+        averageAccountsReceivable: params.workingCapital.averageAccountsReceivable || '0',
+        averageInventory: params.workingCapital.averageInventory || '0',
+        averageAccountsPayable: params.workingCapital.averageAccountsPayable || '0',
+        periodDays: params.workingCapital.periodDays || '30',
+      },
+    };
+    writeBiBundle(params.ctx.userId, params.catalog.organizationId, next);
+    return next;
   },
 
   computeCentralKpis(params: {
@@ -1417,29 +1439,21 @@ export const biIntelligenceService = {
     contextPayload: Record<string, unknown>;
   }): Promise<{ bundle: BiIntelligenceBundle; run: AiAnalysisRunRecord }> {
     assertAuthorized(params.ctx, 'ai:query');
-    const resp = await fetch('/api/ai/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        module: params.module,
-        question: params.question,
-        roleCode: params.ctx.roleCode,
-        organizationId: params.catalog.organizationId,
-        dataPeriod: params.dataPeriod,
-        contextPayload: params.contextPayload,
-      }),
+    const json = await costOsApi.ai.analyze<AiStructuredResponse>({
+      module: params.module,
+      question: params.question,
+      roleCode: params.ctx.roleCode,
+      organizationId: params.catalog.organizationId,
+      dataPeriod: params.dataPeriod,
+      contextPayload: params.contextPayload,
     });
 
-    const json = (await resp.json().catch(() => null)) as
-      | { ok?: boolean; result?: AiStructuredResponse; code?: string; message?: string }
-      | null;
-
-    if (!resp.ok || !json?.ok || !json.result) {
+    if (!json?.ok || !json.result) {
       throw new AppError({
         category: 'API',
-        code: json?.code ?? `AI_HTTP_${resp.status}`,
-        userMessage: json?.message ?? 'Permintaan ke Server-Side AI Analyst gagal diproses.',
-        technicalDetail: `HTTP ${resp.status}`,
+        code: 'AI_INVALID_RESPONSE',
+        userMessage: 'Permintaan ke Server-Side AI Analyst gagal diproses.',
+        technicalDetail: 'Empty or invalid AI response payload',
       });
     }
 

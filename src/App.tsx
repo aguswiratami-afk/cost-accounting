@@ -1,8 +1,12 @@
 import { useState } from 'react';
+import { ShieldAlert } from 'lucide-react';
 import { ThemeProvider } from './contexts/ThemeContext.tsx';
 import { AppSessionProvider, useAppSession } from './contexts/AppSessionContext.tsx';
 import { TerminalShell } from './app/layouts/TerminalShell.tsx';
 import { getNavItemById } from './app/config/navigation.ts';
+import { SurfacePanel } from './components/ui/Card.tsx';
+import { Button } from './components/ui/Button.tsx';
+import { Alert } from './components/ui/Feedback.tsx';
 import { PinGateView } from './modules/auth/PinGateView.tsx';
 import { ExecutiveFoundationView } from './modules/core/ExecutiveFoundationView.tsx';
 import { PlannedModuleView } from './modules/core/PlannedModuleView.tsx';
@@ -34,6 +38,39 @@ function WorkspaceContent({
   activeRoute: RouteId;
   onNavigate: (id: RouteId) => void;
 }) {
+  const { canAccess, effectiveRole } = useAppSession();
+  const navItem = getNavItemById(activeRoute);
+
+  if (!canAccess(navItem.requiredPermission)) {
+    return (
+      <SurfacePanel
+        title={`Akses Dibatasi · ${navItem.label}`}
+        subtitle={`Role aktif (${effectiveRole}) memerlukan izin "${navItem.requiredPermission}" untuk membuka modul ini.`}
+      >
+        <div className="space-y-4">
+          <Alert tone="warning" title="Izin Akses RBAC Diperlukan">
+            <div className="flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Modul <strong>{navItem.label}</strong> tidak diizinkan untuk role{' '}
+                <code className="font-mono">{effectiveRole}</code>. Hubungi Pemilik Organisasi atau
+                ubah peran pada halaman Pengaturan &amp; PIN jika Anda berwenang.
+              </span>
+            </div>
+          </Alert>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" onClick={() => onNavigate('executive-overview')}>
+              Kembali ke Ringkasan Eksekutif
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => onNavigate('settings')}>
+              Buka Pengaturan &amp; PIN
+            </Button>
+          </div>
+        </div>
+      </SurfacePanel>
+    );
+  }
+
   switch (activeRoute) {
     case 'executive-overview':
       return <ExecutiveFoundationView onNavigate={onNavigate} />;
@@ -41,16 +78,16 @@ function WorkspaceContent({
       return (
         <TransactionsPage
           initialImpactFilter="INFLOW"
-          pageHeading="Revenue Recognition Ledger"
-          pageSubtitle="Filtered inflow view across operating revenue, trade discounts, and sales returns with FX traceability."
+          pageHeading="Buku Besar Pendapatan (Revenue)"
+          pageSubtitle="Pantau seluruh arus masuk Revenue operasional, diskon transaksi, dan retur penjualan dengan ketertelusuran kurs FX presisi."
         />
       );
     case 'expenses':
       return (
         <TransactionsPage
           initialImpactFilter="OUTFLOW"
-          pageHeading="Direct & Operating Expenses Ledger"
-          pageSubtitle="Filtered outflow view covering direct materials, direct labor, manufacturing overhead, and OpEx."
+          pageHeading="Buku Besar Biaya Langsung & Operasional (Expenses)"
+          pageSubtitle="Kendalikan pengeluaran Direct Materials, Direct Labor, Manufacturing Overhead, dan OpEx dalam satu tampilan teraudit."
         />
       );
     case 'transactions':

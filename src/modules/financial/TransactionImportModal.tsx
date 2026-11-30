@@ -77,7 +77,7 @@ export function TransactionImportModal({
     setErrorMsg(null);
     const period = catalog.periods.find((p) => p.id === periodId);
     if (!period) {
-      setErrorMsg('Please select a target accounting period.');
+      setErrorMsg('Pilih periode akuntansi tujuan terlebih dahulu.');
       return;
     }
 
@@ -144,15 +144,15 @@ export function TransactionImportModal({
   };
 
   const headerOptions = [
-    { value: '', label: '— Unmapped —' },
+    { value: '', label: '— Belum Dipetakan —' },
     ...parsed.headers.map((h) => ({ value: h, label: h })),
   ];
 
   return (
-    <Modal isOpen={isOpen} title="CSV Transaction Batch Import" onClose={onClose}>
+    <Modal isOpen={isOpen} title="Batch Import Transaksi CSV" onClose={onClose}>
       <div className="space-y-4 max-h-[75vh] overflow-y-auto pr-1 text-xs">
         {errorMsg && (
-          <Alert tone="negative" title="Import Error">
+          <Alert tone="negative" title="Kesalahan Import">
             {errorMsg}
           </Alert>
         )}
@@ -161,7 +161,7 @@ export function TransactionImportModal({
           <div className="flex flex-col gap-1.5">
             <label className="font-medium text-ink-secondary inline-flex items-center gap-1.5">
               <Upload className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
-              Upload CSV File (Excel CSV UTF-8)
+              Unggah File CSV (Excel CSV UTF-8)
             </label>
             <input
               type="file"
@@ -171,7 +171,7 @@ export function TransactionImportModal({
             />
           </div>
           <SelectInput
-            label="Target Accounting Period"
+            label="Periode Akuntansi Tujuan"
             value={periodId}
             onChange={(e) => {
               setPeriodId(e.target.value);
@@ -187,7 +187,7 @@ export function TransactionImportModal({
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <span className="font-medium text-ink-secondary">
-              CSV Content Preview ({parsed.rows.length} rows detected)
+              Pratinjau Konten CSV ({parsed.rows.length} baris terdeteksi)
             </span>
             <button
               type="button"
@@ -198,7 +198,7 @@ export function TransactionImportModal({
               }}
               className="text-accent hover:underline"
             >
-              Load Sample Batch
+              Muat Contoh Batch
             </button>
           </div>
           <textarea
@@ -213,16 +213,16 @@ export function TransactionImportModal({
         </div>
 
         <div className="border-t border-subtle pt-3 space-y-2">
-          <p className="font-semibold text-ink-primary">Column Mapping</p>
+          <p className="font-semibold text-ink-primary">Pemetaan Kolom (Column Mapping)</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {(
               [
-                ['transactionNumber', 'Tx Number'],
-                ['transactionDate', 'Tx Date'],
-                ['classificationCode', 'Classification'],
-                ['grossAmount', 'Gross Amount'],
+                ['transactionNumber', 'Nomor Transaksi'],
+                ['transactionDate', 'Tanggal Transaksi'],
+                ['classificationCode', 'Klasifikasi'],
+                ['grossAmount', 'Nilai Gross'],
                 ['costCenterCode', 'Cost Center'],
-                ['accountCode', 'Account Code'],
+                ['accountCode', 'Kode Akun'],
               ] as const
             ).map(([fieldKey, label]) => (
               <SelectInput
@@ -247,7 +247,7 @@ export function TransactionImportModal({
               </span>
               <span className="text-ink-secondary tabular-nums">
                 Total {validation.totalRows} · Valid{' '}
-                <strong className="text-positive">{validation.validRowsCount}</strong> · Errors{' '}
+                <strong className="text-positive">{validation.validRowsCount}</strong> · Error{' '}
                 <strong className={validation.errorRowsCount > 0 ? 'text-negative' : 'text-ink-primary'}>
                   {validation.errorRowsCount}
                 </strong>
@@ -257,17 +257,17 @@ export function TransactionImportModal({
             {validation.errors.length > 0 && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-negative">Validation & Duplicate Errors</span>
+                  <span className="font-medium text-negative">Error Validasi &amp; Duplikasi</span>
                   <Button size="sm" variant="secondary" onClick={downloadErrorReport}>
                     <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    Error Report CSV
+                    Unduh Laporan Error CSV
                   </Button>
                 </div>
                 <div className="max-h-32 overflow-y-auto border border-subtle rounded bg-canvas divide-y divide-subtle">
                   {validation.errors.map((err) => (
                     <div key={`${err.rowNumber}-${err.errorCode}`} className="px-2.5 py-1.5 flex justify-between gap-2">
                       <span className="font-mono text-ink-secondary">
-                        Row {err.rowNumber} ({err.transactionNumber})
+                        Baris {err.rowNumber} ({err.transactionNumber})
                       </span>
                       <span className="text-negative text-right">{err.errorMessage}</span>
                     </div>
@@ -280,7 +280,7 @@ export function TransactionImportModal({
 
         <div className="flex items-center justify-end gap-2 border-t border-subtle pt-3">
           <Button size="sm" variant="secondary" onClick={runDryValidation}>
-            Validate & Check Duplicates
+            Validasi &amp; Cek Duplikasi
           </Button>
           <Button
             size="sm"
@@ -288,7 +288,7 @@ export function TransactionImportModal({
             disabled={!validation || validation.validRowsCount === 0 || committing}
             onClick={handleCommit}
           >
-            Confirm Import ({validation?.validRowsCount ?? 0} Rows)
+            Konfirmasi Import ({validation?.validRowsCount ?? 0} Baris)
           </Button>
         </div>
       </div>

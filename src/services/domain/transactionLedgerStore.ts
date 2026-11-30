@@ -1,7 +1,8 @@
 import { isSupabaseConfigured, getSupabaseClient } from '../supabase/client.ts';
 import { d, roundAmount } from '../../core/calculation/precision.ts';
 import { AppError, toAppError } from '../../lib/errors.ts';
-import type { ServiceContext } from './schemas.ts';
+import { assertAuthorized, type ServiceContext } from './schemas.ts';
+import { costCenterService } from './organizationService.ts';
 import {
   transactionService,
   type CsvImportValidationResult,
@@ -1384,6 +1385,119 @@ export const transactionLedgerStore = {
     }
 
     return { synced, conflicts, skipped };
+  },
+
+  async addCostCenter(params: {
+    ctx: ServiceContext;
+    catalog: LedgerMasterCatalog;
+    code: string;
+    name: string;
+    costCenterType: 'PRODUCTION' | 'SERVICE' | 'ADMINISTRATIVE' | 'COMMERCIAL' | 'SHARED';
+    departmentId?: string | null;
+  }): Promise<MasterOption> {
+    assertAuthorized(params.ctx, 'master_data:write');
+    const payload = costCenterService.buildCostCenterPayload(params.ctx, {
+      code: params.code,
+      name: params.name,
+      costCenterType: params.costCenterType,
+      departmentId: params.departmentId ?? params.catalog.departments[0]?.id ?? null,
+    });
+
+    if (params.catalog.mode === 'SUPABASE_LIVE' && isSupabaseConfigured()) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sb = getSupabaseClient() as any;
+      const { data, error } = await sb
+        .from('cost_centers')
+        .insert(payload)
+        .select('id, code, name')
+        .single();
+      if (error || !data) throw toAppError(error ?? new Error('Cost center insert failed'), 'DATABASE');
+      return {
+        id: String(data.id),
+        code: String(data.code),
+        name: `${String(data.code)} · ${String(data.name)}`,
+      };
+    }
+
+    const state = await readSandboxState(params.ctx.userId, params.catalog.organizationId);
+    if (
+      state.catalog.costCenters.some(
+        (cc) => cc.code.toUpperCase() === payload.code.toUpperCase()
+      )
+    ) {
+      throw new AppError({
+        category: 'VALIDATION',
+        code: 'VAL_DUPLICATE_COST_CENTER',
+        userMessage: `Cost Center "${payload.code}" already exists.`,
+        technicalDetail: 'Duplicate cost center code in sandbox catalog.',
+      });
+    }
+
+    const created: MasterOption = {
+      id: crypto.randomUUID(),
+      code: payload.code,
+      name: `${payload.code} · ${payload.name}`,
+    };
+    state.catalog.costCenters.push(created);
+    await writeSandboxState(state, params.ctx.userId, params.catalog.organizationId);
+    return created;
+  },
+
+  async publishFxRate(params: {
+    ctx: ServiceContext;
+    catalog: LedgerMasterCatalog;
+    sourceCurrency: string;
+    rate: string;
+  }): Promise<{ sourceCurrency: string; targetCurrency: string; rate: string }> {
+    assertAuthorized(params.ctx, 'financial:write');
+    const sourceCurrency = params.sourceCurrency.trim().toUpperCase();
+    const rateDecimal = d(params.rate.trim());
+    if (!/^[A-Z]{3}$/.test(sourceCurrency)) {
+      throw new AppError({
+        category: 'VALIDATION',
+        code: 'VAL_INVALID_CURRENCY',
+        userMessage: 'Source currency must be a 3-letter ISO 4217 code.',
+        technicalDetail: `Invalid sourceCurrency="${params.sourceCurrency}"`,
+      });
+    }
+    if (!rateDecimal.isFinite() || rateDecimal.lte(0)) {
+      throw new AppError({
+        category: 'VALIDATION',
+        code: 'VAL_INVALID_FX_RATE',
+        userMessage: 'FX rate must be a positive number.',
+        technicalDetail: `Invalid rate="${params.rate}"`,
+      });
+    }
+
+    const formattedRate = rateDecimal.toFixed(10);
+    const targetCurrency = params.catalog.functionalCurrency;
+
+    if (params.catalog.mode === 'SUPABASE_LIVE' && isSupabaseConfigured()) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sb = getSupabaseClient() as any;
+      const today = new Date().toISOString().slice(0, 10);
+      const { error } = await sb.from('fx_rates').insert({
+        organization_id: params.catalog.organizationId,
+        source_currency: sourceCurrency,
+        target_currency: targetCurrency,
+        fx_rate: formattedRate,
+        rate_date: today,
+        rate_source: 'MANUAL_TREASURY',
+        rate_type: 'SPOT',
+        effective_from: today,
+        created_by: params.ctx.userId,
+      });
+      if (error) throw toAppError(error, 'DATABASE');
+      return { sourceCurrency, targetCurrency, rate: formattedRate };
+    }
+
+    const state = await readSandboxState(params.ctx.userId, params.catalog.organizationId);
+    state.catalog.fxRatesToFunctional = {
+      ...state.catalog.fxRatesToFunctional,
+      [sourceCurrency]: formattedRate,
+    };
+    await writeSandboxState(state, params.ctx.userId, params.catalog.organizationId);
+    return { sourceCurrency, targetCurrency, rate: formattedRate };
   },
 
   async resetLocalSandbox(userId: string = DEFAULT_SANDBOX_USER_ID): Promise<void> {

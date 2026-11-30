@@ -44,7 +44,7 @@ export function ExecutiveFoundationView({
 }: {
   onNavigate: (routeId: RouteId) => void;
 }) {
-  const { supabaseConfigured, session, activeMembership, effectiveRole, canAccess } = useAppSession();
+  const { supabaseConfigured, activeUserId, activeMembership, effectiveRole, canAccess } = useAppSession();
 
   const [catalog, setCatalog] = useState<LedgerMasterCatalog | null>(null);
   const [transactions, setTransactions] = useState<DomainTransactionRecord[]>([]);
@@ -64,7 +64,7 @@ export function ExecutiveFoundationView({
   useEffect(() => {
     let active = true;
     transactionLedgerStore
-      .loadLedgerBundle(session?.user?.id, activeMembership?.organizationId)
+      .loadLedgerBundle(activeUserId, activeMembership?.organizationId)
       .then((bundle) => {
         if (!active) return;
         setCatalog(bundle.catalog);
@@ -77,7 +77,7 @@ export function ExecutiveFoundationView({
     return () => {
       active = false;
     };
-  }, [session?.user?.id, activeMembership?.organizationId]);
+  }, [activeUserId, activeMembership?.organizationId]);
 
   const executiveSummary = useMemo(() => {
     const activeRows = transactions.filter((t) => {
@@ -203,7 +203,7 @@ export function ExecutiveFoundationView({
   const columns: DataColumn<NavItemConfig>[] = [
     {
       key: 'module',
-      header: 'Module',
+      header: 'Modul',
       render: (row) => (
         <button
           type="button"
@@ -216,25 +216,25 @@ export function ExecutiveFoundationView({
     },
     {
       key: 'domain',
-      header: 'Domain Group',
+      header: 'Domain',
       render: (row) => <span className="text-ink-secondary">{row.groupLabel}</span>,
     },
     {
       key: 'permission',
-      header: 'Required Permission',
+      header: 'Izin Akses (RBAC)',
       render: (row) => (
         <span className="font-mono text-xs text-ink-secondary">
           {row.requiredPermission}
           <span className="mx-1.5 text-ink-muted">/</span>
           <span className={canAccess(row.requiredPermission) ? 'text-positive' : 'text-warning'}>
-            {canAccess(row.requiredPermission) ? 'Allowed' : 'Restricted'}
+            {canAccess(row.requiredPermission) ? 'Diizinkan' : 'Dibatasi'}
           </span>
         </span>
       ),
     },
     {
       key: 'phase',
-      header: 'Phase & Readiness',
+      header: 'Fase & Status',
       align: 'right',
       render: (row) => (
         <span className="text-ink-secondary">
@@ -244,7 +244,7 @@ export function ExecutiveFoundationView({
               row.readiness === 'FOUNDATION_ACTIVE' ? 'text-positive font-medium' : 'text-ink-muted'
             }
           >
-            {row.readiness === 'FOUNDATION_ACTIVE' ? 'Active' : 'Planned'}
+            {row.readiness === 'FOUNDATION_ACTIVE' ? 'Aktif' : 'Terjadwal'}
           </span>
         </span>
       ),
@@ -256,27 +256,27 @@ export function ExecutiveFoundationView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-            Executive Cost &amp; Financial Overview
+            Ringkasan Eksekutif Biaya &amp; Keuangan
           </h1>
           <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-            Live P&amp;L KPIs, contribution economics, decimal-safe currency verification, and RBAC module readiness across Cost Intelligence OS.
+            Pantau kinerja P&amp;L real-time, Contribution Margin, validasi kurs FX berpresisi 28 digit desimal, serta kesiapan seluruh modul berbasis RBAC dalam satu kendali terpusat.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="w-56">
+          <div className="w-60">
             <SelectInput
-              aria-label="Ledger inclusion scope"
+              aria-label="Cakupan ledger transaksi"
               value={scope}
               onChange={(e) => setScope(e.target.value as 'POSTED_ONLY' | 'INCLUDE_PENDING')}
               options={[
-                { value: 'INCLUDE_PENDING', label: 'Scope: Posted + Draft/Submitted' },
-                { value: 'POSTED_ONLY', label: 'Scope: Posted Ledger Only' },
+                { value: 'INCLUDE_PENDING', label: 'Cakupan: Posted + Draft/Submitted' },
+                { value: 'POSTED_ONLY', label: 'Cakupan: Posted Ledger Saja' },
               ]}
             />
           </div>
           <Button size="sm" variant="secondary" onClick={() => onNavigate('financial-reports')}>
-            Management P&amp;L
+            Laporan Keuangan (P&amp;L)
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Button>
         </div>
@@ -285,28 +285,28 @@ export function ExecutiveFoundationView({
       {/* Live Financial KPI Strip (strictly computed via decimal.js formulas) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-lg bg-surface border border-subtle p-4">
-          <p className="text-xs text-ink-secondary">Net Revenue ({funcCurrency})</p>
+          <p className="text-xs text-ink-secondary">Pendapatan Bersih / Net Revenue ({funcCurrency})</p>
           <p className="text-lg font-semibold text-ink-primary mt-1 font-mono tabular-nums">
             {formatTabularNumber(executiveSummary.netRevenue, funcScale)}
           </p>
           <p className="text-xs text-ink-muted mt-1">
-            {executiveSummary.includedCount} active transactions · NET_REVENUE@1.0.0
+            {executiveSummary.includedCount} transaksi aktif · NET_REVENUE@1.0.0
           </p>
         </div>
 
         <div className="rounded-lg bg-surface border border-subtle p-4">
-          <p className="text-xs text-ink-secondary">Gross Profit &amp; Margin</p>
+          <p className="text-xs text-ink-secondary">Laba Kotor &amp; Gross Margin</p>
           <p className="text-lg font-semibold text-positive mt-1 font-mono tabular-nums">
             {formatTabularNumber(executiveSummary.grossProfit, funcScale)}
             {executiveSummary.grossMarginPct ? ` · ${executiveSummary.grossMarginPct}%` : ''}
           </p>
           <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-            COGS: {formatTabularNumber(executiveSummary.cogs, funcScale)} {funcCurrency}
+            HPP (COGS): {formatTabularNumber(executiveSummary.cogs, funcScale)} {funcCurrency}
           </p>
         </div>
 
         <div className="rounded-lg bg-surface border border-subtle p-4">
-          <p className="text-xs text-ink-secondary">Operating Profit (EBIT)</p>
+          <p className="text-xs text-ink-secondary">Laba Operasional (EBIT)</p>
           <p
             className={`text-lg font-semibold mt-1 font-mono tabular-nums ${
               d(executiveSummary.ebit).gte(0) ? 'text-ink-primary' : 'text-negative'
@@ -315,45 +315,43 @@ export function ExecutiveFoundationView({
             {formatTabularNumber(executiveSummary.ebit, funcScale)}
           </p>
           <p className="text-xs text-ink-muted mt-1 font-mono tabular-nums">
-            Contribution: {formatTabularNumber(executiveSummary.contributionMargin, funcScale)}
+            Margin Kontribusi: {formatTabularNumber(executiveSummary.contributionMargin, funcScale)}
             {executiveSummary.cmRatioPct ? ` (${executiveSummary.cmRatioPct}%)` : ''}
           </p>
         </div>
 
         <div className="rounded-lg bg-surface border border-subtle p-4">
-          <p className="text-xs text-ink-secondary">Ledger Completeness &amp; Mode</p>
+          <p className="text-xs text-ink-secondary">Status Ledger &amp; Mode Penyimpanan</p>
           <p
             className={`text-lg font-semibold mt-1 font-display ${
               supabaseConfigured ? 'text-positive' : 'text-accent'
             }`}
           >
-            {catalog?.mode === 'SUPABASE_LIVE' ? 'Supabase Live' : 'IndexedDB Sandbox'}
+            {catalog?.mode === 'SUPABASE_LIVE' ? 'Supabase Live' : 'IndexedDB Lokal'}
           </p>
           <p className="text-xs text-ink-muted mt-1">
-            {executiveSummary.postedCount} posted · {executiveSummary.unpostedCount} unposted ·{' '}
-            {pendingOutboxCount} outbox
+            {executiveSummary.postedCount} posted · {executiveSummary.unpostedCount} belum posting ·{' '}
+            {pendingOutboxCount} antrean outbox
           </p>
         </div>
       </div>
 
       {!supabaseConfigured && (
-        <Alert tone="warning" title="Running on Partitioned IndexedDB Offline Ledger">
-          <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> are standby in
-          this preview. Financial figures above reflect the real validated ledger in your browser
-          IndexedDB partition ({effectiveRole} view · {clientEnv.appMode} mode).
+        <Alert tone="warning" title="Berjalan pada Ledger IndexedDB Terpartisi (Mode Lokal)">
+          Konfigurasi cloud <code>VITE_SUPABASE_URL</code> dan <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> berada dalam status standby. Seluruh metrik finansial di atas tetap dihitung dari transaksi tervalidasi yang tersimpan aman pada partisi lokal browser ({effectiveRole} · mode {clientEnv.appMode}).
         </Alert>
       )}
 
       {/* Quick Executive Workflows */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Button variant="secondary" onClick={() => onNavigate('transactions')}>
-          Transactions Ledger
+          Buku Besar Transaksi
         </Button>
         <Button variant="secondary" onClick={() => onNavigate('cost-structure')}>
-          11-Axis Cost Structure
+          Struktur Biaya 11-Axis
         </Button>
         <Button variant="secondary" onClick={() => onNavigate('cost-allocation')}>
-          Cost Allocation Engine
+          Mesin Alokasi Biaya
         </Button>
         <Button variant="secondary" onClick={() => onNavigate('unit-economics')}>
           Unit Economics &amp; BEP
@@ -362,34 +360,34 @@ export function ExecutiveFoundationView({
 
       {/* Interactive Monetary & FX Precision Verifier */}
       <SurfacePanel
-        title="Decimal-Safe Monetary & FX Conversion Verifier"
-        subtitle="Verifies 28-digit decimal.js precision and ISO 4217 currency separation rules across transactions and allocations."
+        title="Verifikator Presisi Moneter & Konversi FX (Decimal-Safe)"
+        subtitle="Uji akurasi aritmetika 28-digit decimal.js serta aturan pemisahan mata uang ISO 4217 sebelum pencatatan ke ledger."
       >
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <CurrencyInput
             id="fx-source-amount"
-            label="Source Amount"
+            label="Nominal Awal"
             currency={sourceCurrency}
             value={sourceAmount}
             onChange={(e) => setSourceAmount(e.target.value)}
           />
           <SelectInput
             id="fx-source-currency"
-            label="Source Currency"
+            label="Mata Uang Asal"
             value={sourceCurrency}
             options={CURRENCY_OPTIONS}
             onChange={(e) => setSourceCurrency(e.target.value as CurrencyCode)}
           />
           <SelectInput
             id="fx-target-currency"
-            label="Target Currency"
+            label="Mata Uang Tujuan"
             value={targetCurrency}
             options={CURRENCY_OPTIONS}
             onChange={(e) => setTargetCurrency(e.target.value as CurrencyCode)}
           />
           <div className="flex flex-col gap-1.5">
             <label htmlFor="fx-rate-input" className="text-xs font-medium text-ink-secondary">
-              FX Multiplier Rate
+              Pengali Kurs (FX Rate)
             </label>
             <input
               id="fx-rate-input"
@@ -411,7 +409,7 @@ export function ExecutiveFoundationView({
                   {conversionResult.sourceFormatted}
                 </span>
                 <span className="mx-2 text-ink-muted">·</span>
-                Raw Decimal Output:{' '}
+                Output Desimal Presisi:{' '}
                 <span className="font-mono tabular-nums text-ink-primary">
                   {conversionResult.rawTarget} {targetCurrency}
                 </span>
@@ -428,8 +426,8 @@ export function ExecutiveFoundationView({
 
       {/* Module Boundary & Phase Readiness Inventory */}
       <SurfacePanel
-        title="Platform Module Readiness Inventory"
-        subtitle="Complete Cost Intelligence OS navigation architecture mapped to implementation phases and RBAC permissions."
+        title="Inventaris Modul & Kesiapan Sistem"
+        subtitle="Arsitektur navigasi lengkap Cost Intelligence OS yang dipetakan ke fase implementasi dan kontrol akses RBAC."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 p-1 bg-elevated rounded-md border border-subtle">
@@ -444,13 +442,13 @@ export function ExecutiveFoundationView({
                       : 'text-ink-secondary hover:text-ink-primary'
                   }`}
                 >
-                  {phase}
+                  {phase === 'ALL' ? 'Semua' : phase}
                 </button>
               ))}
             </div>
             <SearchInput
-              aria-label="Filter modules"
-              placeholder="Filter modules..."
+              aria-label="Filter modul"
+              placeholder="Cari modul..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-48"
@@ -462,8 +460,8 @@ export function ExecutiveFoundationView({
           columns={columns}
           rows={filteredModules}
           getRowKey={(row) => row.id}
-          emptyTitle="No matching modules"
-          emptyDescription="Adjust your search query or phase filter to view platform modules."
+          emptyTitle="Tidak ada modul yang sesuai"
+          emptyDescription="Sesuaikan kata kunci pencarian atau filter fase untuk menampilkan modul platform."
         />
       </SurfacePanel>
     </div>
