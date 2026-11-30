@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Session } from '@supabase/supabase-js';
 import type { PermissionCode, RoleCode } from '../types/domain.ts';
 import { hasPermission } from '../lib/rbac.ts';
-import { toAppError, type AppError } from '../lib/errors.ts';
+import { AppError, toAppError } from '../lib/errors.ts';
 import {
   getCurrentSession,
   isSupabaseConfigured,
@@ -19,11 +19,19 @@ import {
   type OrganizationMembershipSummary,
   type UserProfileRecord,
 } from '../services/supabase/authProfileService.ts';
+import {
+  pinAuthService,
+  type PublicPinUser,
+} from '../services/auth/pinAuthService.ts';
 import { indexedDbStore } from '../services/offline/indexedDbStore.ts';
 
 interface AppSessionContextValue {
   supabaseConfigured: boolean;
   session: Session | null;
+  pinUser: PublicPinUser | null;
+  pinUsers: PublicPinUser[];
+  isPinAuthenticated: boolean;
+  activeUserId: string;
   authLoading: boolean;
   authError: AppError | null;
   isRecoveryMode: boolean;
@@ -35,6 +43,23 @@ interface AppSessionContextValue {
   previewRole: RoleCode;
   setPreviewRole: (role: RoleCode) => void;
   canAccess: (permission: PermissionCode) => boolean;
+  loginWithPin: (username: string, pin: string) => Promise<PublicPinUser>;
+  registerPinUser: (params: {
+    username: string;
+    displayName?: string;
+    pin: string;
+    roleCode?: RoleCode;
+    autoLogin?: boolean;
+  }) => Promise<PublicPinUser>;
+  changeUserPin: (params: {
+    userId: string;
+    currentPin?: string;
+    newPin: string;
+    skipCurrentPinCheck?: boolean;
+  }) => Promise<void>;
+  updatePinUserRole: (userId: string, roleCode: RoleCode) => Promise<void>;
+  deletePinUser: (userId: string) => Promise<void>;
+  lockSession: () => void;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (params: { email: string; password: string; fullName?: string }) => Promise<{
     requiresEmailVerification: boolean;
@@ -60,12 +85,16 @@ interface AppSessionContextValue {
   clearRecoveryMode: () => void;
 }
 
+const DEFAULT_WORKSPACE_USER_ID = '11111111-1111-4111-8111-111111111111';
+
 const AppSessionContext = createContext<AppSessionContextValue | null>(null);
 
 export function AppSessionProvider({ children }: { children: ReactNode }) {
   const supabaseConfigured = isSupabaseConfigured();
   const [session, setSession] = useState<Session | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(supabaseConfigured);
+  const [pinUser, setPinUser] = useState<PublicPinUser | null>(null);
+  const [pinUsers, setPinUsers] = useState<PublicPinUser[]>([]);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [authError, setAuthError] = useState<AppError | null>(null);
   const [isRecoveryMode, setIsRecoveryMode] = useState<boolean>(false);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
@@ -75,8 +104,17 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
   const [activeMembership, setActiveMembership] = useState<OrganizationMembershipSummary | null>(null);
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
 
-  // Used for RBAC inspection & offline sandbox evaluation
+  // Used for RBAC inspection & fallback
   const [previewRole, setPreviewRole] = useState<RoleCode>('FINANCE_MANAGER');
+
+  const refreshPinUsers = useCallback(async () => {
+    const [list, active] = await Promise.all([
+      pinAuthService.listUsers(),
+      pinAuthService.getActiveSessionUser(),
+    ]);
+    setPinUsers(list);
+    setPinUser(active);
+  }, []);
 
   const syncIdentityForSession = useCallback(
     async (nextSession: Session | null, preferredOrgId?: string | null) => {
@@ -116,24 +154,25 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    if (!supabaseConfigured) {
-      setAuthLoading(false);
-      return;
+    let active = true;
+
+    async function bootstrapAuth() {
+      try {
+        await refreshPinUsers();
+        if (supabaseConfigured) {
+          const s = await getCurrentSession();
+          if (!active) return;
+          setSession(s);
+          await syncIdentityForSession(s);
+        }
+      } catch (err) {
+        if (active) setAuthError(toAppError(err, 'AUTHENTICATION'));
+      } finally {
+        if (active) setAuthLoading(false);
+      }
     }
 
-    let active = true;
-    getCurrentSession()
-      .then(async (s) => {
-        if (!active) return;
-        setSession(s);
-        await syncIdentityForSession(s);
-      })
-      .catch((err) => {
-        if (active) setAuthError(toAppError(err, 'AUTHENTICATION'));
-      })
-      .finally(() => {
-        if (active) setAuthLoading(false);
-      });
+    void bootstrapAuth();
 
     const unsubscribe = subscribeAuthChanges((event, nextSession) => {
       if (!active) return;
@@ -148,7 +187,119 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
       active = false;
       unsubscribe();
     };
-  }, [supabaseConfigured, syncIdentityForSession]);
+  }, [supabaseConfigured, syncIdentityForSession, refreshPinUsers]);
+
+  const toPinAppError = (err: unknown): AppError => {
+    if (err instanceof AppError) return err;
+    const msg = err instanceof Error ? err.message : 'Autentikasi PIN gagal.';
+    return new AppError({
+      category: 'AUTHENTICATION',
+      code: 'PIN_AUTH_ERROR',
+      userMessage: msg,
+      technicalDetail: msg,
+    });
+  };
+
+  const loginWithPin = async (username: string, pin: string): Promise<PublicPinUser> => {
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const authenticated = await pinAuthService.authenticate(username, pin);
+      await refreshPinUsers();
+      setPinUser(authenticated);
+      return authenticated;
+    } catch (err) {
+      const mapped = toPinAppError(err);
+      setAuthError(mapped);
+      throw mapped;
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const registerPinUser = async (params: {
+    username: string;
+    displayName?: string;
+    pin: string;
+    roleCode?: RoleCode;
+    autoLogin?: boolean;
+  }): Promise<PublicPinUser> => {
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const created = await pinAuthService.createUser({
+        ...params,
+        autoLogin: params.autoLogin ?? true,
+      });
+      await refreshPinUsers();
+      if (params.autoLogin !== false) {
+        setPinUser(created);
+      }
+      return created;
+    } catch (err) {
+      const mapped = toPinAppError(err);
+      setAuthError(mapped);
+      throw mapped;
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const changeUserPin = async (params: {
+    userId: string;
+    currentPin?: string;
+    newPin: string;
+    skipCurrentPinCheck?: boolean;
+  }) => {
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const updated = await pinAuthService.changePin(params);
+      await refreshPinUsers();
+      if (pinUser?.id === updated.id) {
+        setPinUser(updated);
+      }
+    } catch (err) {
+      const mapped = toPinAppError(err);
+      setAuthError(mapped);
+      throw mapped;
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const updatePinUserRole = async (userId: string, roleCode: RoleCode) => {
+    setAuthError(null);
+    try {
+      const updated = await pinAuthService.updateUserRole(userId, roleCode);
+      await refreshPinUsers();
+      if (pinUser?.id === updated.id) {
+        setPinUser(updated);
+      }
+    } catch (err) {
+      const mapped = toPinAppError(err);
+      setAuthError(mapped);
+      throw mapped;
+    }
+  };
+
+  const deletePinUser = async (userId: string) => {
+    setAuthError(null);
+    try {
+      await pinAuthService.removeUser(userId);
+      await refreshPinUsers();
+    } catch (err) {
+      const mapped = toPinAppError(err);
+      setAuthError(mapped);
+      throw mapped;
+    }
+  };
+
+  const lockSession = () => {
+    setAuthError(null);
+    pinAuthService.setActiveSessionUserId(null);
+    setPinUser(null);
+  };
 
   const signIn = async (email: string, password: string) => {
     setAuthError(null);
@@ -291,6 +442,7 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshIdentityContext = async () => {
+    await refreshPinUsers();
     if (session) {
       await syncIdentityForSession(session, selectedOrgId);
     }
@@ -302,7 +454,11 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
     try {
       const uid = session?.user?.id;
       await signOutSession();
-      await indexedDbStore.clearSensitiveOfflineData(uid);
+      if (uid) {
+        await indexedDbStore.clearSensitiveOfflineData(uid);
+      }
+      pinAuthService.setActiveSessionUserId(null);
+      setPinUser(null);
       setSession(null);
       setUserProfile(null);
       setMemberships([]);
@@ -316,8 +472,11 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Real database role overrides preview role when authenticated with an active tenant membership
-  const effectiveRole: RoleCode = activeMembership?.roleCode ?? previewRole;
+  const isPinAuthenticated = Boolean(pinUser || session);
+  const activeUserId = session?.user?.id ?? pinUser?.id ?? DEFAULT_WORKSPACE_USER_ID;
+
+  // Real DB role (when connected) or active PIN user role overrides previewRole
+  const effectiveRole: RoleCode = activeMembership?.roleCode ?? pinUser?.roleCode ?? previewRole;
 
   const canAccess = (permission: PermissionCode): boolean => {
     return hasPermission(effectiveRole, permission);
@@ -328,6 +487,10 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
       value={{
         supabaseConfigured,
         session,
+        pinUser,
+        pinUsers,
+        isPinAuthenticated,
+        activeUserId,
         authLoading,
         authError,
         isRecoveryMode,
@@ -339,6 +502,12 @@ export function AppSessionProvider({ children }: { children: ReactNode }) {
         previewRole,
         setPreviewRole,
         canAccess,
+        loginWithPin,
+        registerPinUser,
+        changeUserPin,
+        updatePinUserRole,
+        deletePinUser,
+        lockSession,
         signIn,
         signUp,
         resendVerification,

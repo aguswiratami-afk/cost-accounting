@@ -102,7 +102,7 @@ const COLUMNS: DataColumn<FoundationTableSpec>[] = [
 ];
 
 export function OrganizationFoundationView() {
-  const { session, activeMembership, effectiveRole, canAccess } = useAppSession();
+  const { session, activeUserId, activeMembership, effectiveRole, canAccess } = useAppSession();
   const [catalog, setCatalog] = useState<LedgerMasterCatalog | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -161,7 +161,7 @@ export function OrganizationFoundationView() {
     try {
       const payload = costCenterService.buildCostCenterPayload(
         {
-          userId: session?.user?.id ?? '11111111-1111-4111-8111-111111111111',
+          userId: activeUserId,
           organizationId: catalog.organizationId,
           roleCode: effectiveRole,
         },

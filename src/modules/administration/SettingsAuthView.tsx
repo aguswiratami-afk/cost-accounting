@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { KeyRound, Lock, Trash2, UserPlus } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext.tsx';
 import { useAppSession } from '../../contexts/AppSessionContext.tsx';
+import { ROLE_DEFINITIONS } from '../../lib/rbac.ts';
 import {
   verifySupabaseConnection,
   type SupabaseConnectionDiagnostics,
@@ -9,155 +11,121 @@ import { SurfacePanel } from '../../components/ui/Card.tsx';
 import { Button } from '../../components/ui/Button.tsx';
 import { CurrencyInput, SelectInput, TextInput } from '../../components/ui/Input.tsx';
 import { Alert, EmptyState, ErrorState, Modal, TableSkeleton } from '../../components/ui/Feedback.tsx';
+import type { RoleCode } from '../../types/domain.ts';
 
-type AuthFormMode = 'signin' | 'signup' | 'forgot';
+const ROLE_OPTIONS = (Object.keys(ROLE_DEFINITIONS) as RoleCode[]).map((code) => ({
+  value: code,
+  label: `${ROLE_DEFINITIONS[code].label} (${code})`,
+}));
 
 export function SettingsAuthView() {
   const { theme, setTheme } = useTheme();
   const {
     supabaseConfigured,
-    session,
+    pinUser,
+    pinUsers,
+    effectiveRole,
+    canAccess,
     authLoading,
     authError,
-    isRecoveryMode,
-    pendingVerificationEmail,
-    userProfile,
-    memberships,
-    activeMembership,
-    effectiveRole,
-    signIn,
-    signUp,
-    resendVerification,
-    requestPasswordReset,
-    updatePassword,
-    updateProfile,
-    bootstrapOrganization,
-    switchOrganization,
-    signOut,
+    registerPinUser,
+    changeUserPin,
+    updatePinUserRole,
+    deletePinUser,
+    lockSession,
     clearAuthError,
-    clearRecoveryMode,
   } = useAppSession();
 
-  const [authMode, setAuthMode] = useState<AuthFormMode>('signin');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [authNotice, setAuthNotice] = useState<string | null>(null);
+  // Change current user's PIN
+  const [currentPin, setCurrentPin] = useState('');
+  const [nextPin, setNextPin] = useState('');
+  const [confirmNextPin, setConfirmNextPin] = useState('');
 
-  // Profile editing state
-  const [profileName, setProfileName] = useState('');
-  const [profileLocale, setProfileLocale] = useState('id-ID');
-  const [profileSavedMsg, setProfileSavedMsg] = useState<string | null>(null);
+  // Add new User + PIN
+  const [newUsername, setNewUsername] = useState('');
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [newRole, setNewRole] = useState<RoleCode>('COST_ACCOUNTANT');
+  const [newUserPin, setNewUserPin] = useState('');
 
-  // Tenant bootstrap state (when authenticated user has no organization yet)
-  const [orgName, setOrgName] = useState('');
-  const [orgSlug, setOrgSlug] = useState('');
-  const [orgCurrency, setOrgCurrency] = useState('IDR');
-  const [orgIndustry, setOrgIndustry] = useState('MANUFACTURING');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
 
-  // Connection diagnostics
+  // Optional Supabase diagnostics
   const [diagnostics, setDiagnostics] = useState<SupabaseConnectionDiagnostics | null>(null);
   const [checkingConn, setCheckingConn] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
 
-  useEffect(() => {
-    if (userProfile) {
-      setProfileName(userProfile.fullName);
-      setProfileLocale(userProfile.locale || 'id-ID');
-    }
-  }, [userProfile]);
+  const canManageUsers = canAccess('iam:manage');
 
-  const handleLogin = async (e: FormEvent) => {
+  const handleChangeOwnPin = async (e: FormEvent) => {
     e.preventDefault();
-    setAuthNotice(null);
-    if (!email.trim() || !password) return;
-    try {
-      await signIn(email.trim(), password);
-      setPassword('');
-    } catch {
-      // Error surfaced via authError
-    }
-  };
+    if (!pinUser) return;
+    setNotice(null);
+    setLocalError(null);
+    clearAuthError();
 
-  const handleSignUp = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthNotice(null);
-    if (!email.trim() || password.length < 6) return;
+    if (!/^\d{4,8}$/.test(nextPin.trim())) {
+      setLocalError('PIN baru harus 4 sampai 8 digit angka.');
+      return;
+    }
+    if (nextPin.trim() !== confirmNextPin.trim()) {
+      setLocalError('Konfirmasi PIN baru tidak cocok.');
+      return;
+    }
+
     try {
-      const res = await signUp({
-        email: email.trim(),
-        password,
-        fullName: fullName.trim() || undefined,
+      await changeUserPin({
+        userId: pinUser.id,
+        currentPin,
+        newPin: nextPin,
       });
-      setPassword('');
-      if (res.requiresEmailVerification) {
-        setAuthNotice(`Verification link sent to ${email.trim()}. Confirm your email to activate session.`);
-      } else {
-        setAuthNotice('Account registered and session activated.');
-      }
+      setCurrentPin('');
+      setNextPin('');
+      setConfirmNextPin('');
+      setNotice('PIN Anda berhasil diperbarui.');
     } catch {
-      // Error surfaced via authError
+      // Surfacing via authError
     }
   };
 
-  const handleForgotPassword = async (e: FormEvent) => {
+  const handleCreateUser = async (e: FormEvent) => {
     e.preventDefault();
-    setAuthNotice(null);
-    if (!email.trim()) return;
-    try {
-      await requestPasswordReset(email.trim());
-      setAuthNotice(`Password recovery instructions sent to ${email.trim()}.`);
-    } catch {
-      // Error surfaced via authError
-    }
-  };
+    setNotice(null);
+    setLocalError(null);
+    clearAuthError();
 
-  const handleUpdatePassword = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthNotice(null);
-    if (newPassword.length < 6) return;
-    try {
-      await updatePassword(newPassword);
-      setNewPassword('');
-      setAuthNotice('Password updated successfully.');
-    } catch {
-      // Error surfaced via authError
+    if (!/^\d{4,8}$/.test(newUserPin.trim())) {
+      setLocalError('PIN user baru harus 4 sampai 8 digit angka.');
+      return;
     }
-  };
 
-  const handleSaveProfile = async (e: FormEvent) => {
-    e.preventDefault();
-    setProfileSavedMsg(null);
     try {
-      await updateProfile({
-        fullName: profileName,
-        locale: profileLocale,
-        themePreference: theme,
+      const created = await registerPinUser({
+        username: newUsername,
+        displayName: newDisplayName.trim() || undefined,
+        pin: newUserPin,
+        roleCode: newRole,
+        autoLogin: false,
       });
-      setProfileSavedMsg('User profile persisted to PostgreSQL.');
+      setNewUsername('');
+      setNewDisplayName('');
+      setNewUserPin('');
+      setNotice(`User "${created.username}" beserta PIN berhasil ditambahkan.`);
     } catch {
-      // Error surfaced via authError
+      // Surfacing via authError
     }
   };
 
-  const handleBootstrapOrg = async (e: FormEvent) => {
-    e.preventDefault();
-    setAuthNotice(null);
-    if (!orgName.trim()) return;
+  const handleRemoveUser = async (userId: string, username: string) => {
+    setNotice(null);
+    setLocalError(null);
+    clearAuthError();
     try {
-      await bootstrapOrganization({
-        name: orgName.trim(),
-        slug: orgSlug.trim() || undefined,
-        baseCurrency: orgCurrency,
-        industry: orgIndustry,
-      });
-      setOrgName('');
-      setOrgSlug('');
-      setAuthNotice('Organization workspace, initial accounting period, and starter COA provisioned.');
+      await deletePinUser(userId);
+      setNotice(`User "${username}" dihapus.`);
     } catch {
-      // Error surfaced via authError
+      // Surfacing via authError
     }
   };
 
@@ -175,369 +143,108 @@ export function SettingsAuthView() {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-ink-primary tracking-tight">
-          Settings, Authentication &amp; Design System
+          Manajemen User, PIN &amp; Pengaturan Sistem
         </h1>
         <p className="text-sm text-ink-secondary mt-1 max-w-3xl">
-          Manage Supabase authentication, organization workspace onboarding, backend health diagnostics, interface theme, and UI primitives.
+          Kelola akses cepat berbasis User &amp; PIN tanpa login akun email, atur peran RBAC pengguna, dan sesuaikan tampilan terminal.
         </p>
       </div>
 
+      {(localError || authError) && (
+        <Alert tone="negative" title="Gagal Memproses Permintaan">
+          {localError ?? authError?.userMessage}
+        </Alert>
+      )}
+
+      {notice && (
+        <Alert tone="positive" title="Berhasil">
+          {notice}
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Active PIN User & Change PIN */}
         <SurfacePanel
-          title="Supabase Authentication &amp; Tenant Session"
-          subtitle="Connects to Supabase Auth & PostgreSQL RLS using VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY)."
+          title="Sesi User &amp; Ubah PIN"
+          subtitle="Setiap sesi dilindungi PIN terenkripsi SHA-256 tanpa perlu pendaftaran email atau verifikasi akun."
           action={
-            <Button size="sm" variant="secondary" onClick={runDiagnostics} disabled={checkingConn}>
-              {checkingConn ? 'Checking...' : 'Check Connection'}
+            <Button size="sm" variant="secondary" onClick={lockSession}>
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              Kunci / Ganti User
             </Button>
           }
         >
           <div className="space-y-4">
-            {diagnostics && (
-              <Alert
-                tone={
-                  diagnostics.configured && diagnostics.authReachable && diagnostics.databaseReachable
-                    ? 'positive'
-                    : diagnostics.configured
-                      ? 'warning'
-                      : 'negative'
-                }
-                title={`Connection Diagnostics (${diagnostics.latencyMs}ms)`}
-              >
-                <div className="space-y-1 text-xs">
-                  <p>
-                    Env Configured: <strong className="font-mono">{String(diagnostics.configured)}</strong> ·
-                    Auth Reachable: <strong className="font-mono">{String(diagnostics.authReachable)}</strong> ·
-                    PostgreSQL RLS: <strong className="font-mono">{String(diagnostics.databaseReachable)}</strong> ·
-                    Storage Bucket:{' '}
-                    <strong className="font-mono">
-                      {diagnostics.storageReachable === null ? 'Requires Sign-In' : String(diagnostics.storageReachable)}
-                    </strong>
-                  </p>
-                  {diagnostics.issues.length > 0 && (
-                    <ul className="list-disc pl-4 space-y-0.5 text-ink-secondary">
-                      {diagnostics.issues.map((issue) => (
-                        <li key={issue}>{issue}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+            {pinUser ? (
+              <Alert tone={pinUser.isDefaultStarterPin ? 'warning' : 'positive'} title="User Aktif">
+                Masuk sebagai <strong className="font-mono">{pinUser.displayName}</strong> (@
+                <span className="font-mono">{pinUser.username}</span>) · Role:{' '}
+                <strong className="font-mono">{effectiveRole}</strong>
+                {pinUser.isDefaultStarterPin && (
+                  <span className="block mt-1">
+                    Anda masih memakai PIN standar awal (<code>1234</code>). Sebaiknya ubah ke PIN pribadi Anda di bawah ini.
+                  </span>
+                )}
+              </Alert>
+            ) : (
+              <Alert tone="info" title="Mode Workspace">
+                Role aktif: <strong className="font-mono">{effectiveRole}</strong>
               </Alert>
             )}
 
-            {authNotice && (
-              <Alert tone="info" title="Authentication Update">
-                {authNotice}
-              </Alert>
-            )}
-
-            {authError && (
-              <Alert tone="negative" title={authError.code}>
-                {authError.userMessage}
-              </Alert>
-            )}
-
-            {!supabaseConfigured ? (
-              <Alert tone="warning" title="Environment Variables Required">
-                Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (or <code>VITE_SUPABASE_ANON_KEY</code>) in your environment secrets to enable live Supabase Auth, PostgreSQL RLS persistence, and private Storage attachments. Offline IndexedDB sandbox remains fully operational.
-              </Alert>
-            ) : isRecoveryMode ? (
-              <form onSubmit={handleUpdatePassword} className="space-y-4">
-                <Alert tone="info" title="Password Recovery Session">
-                  Enter a new password (minimum 6 characters) to complete recovery.
-                </Alert>
+            {pinUser && (
+              <form onSubmit={handleChangeOwnPin} className="space-y-3 border-t border-subtle pt-4">
+                <p className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                  <KeyRound className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+                  Ubah PIN Saya
+                </p>
                 <TextInput
-                  id="recovery-new-password"
-                  label="New Password"
+                  id="change-current-pin"
+                  label="PIN Lama"
                   type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  inputMode="numeric"
+                  maxLength={8}
+                  placeholder="Masukkan PIN saat ini"
+                  value={currentPin}
+                  onChange={(e) => setCurrentPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
                   required
                 />
-                <div className="flex items-center gap-2">
-                  <Button type="submit" disabled={authLoading || newPassword.length < 6}>
-                    {authLoading ? 'Updating...' : 'Save New Password'}
-                  </Button>
-                  <Button type="button" variant="ghost" onClick={clearRecoveryMode}>
-                    Cancel
-                  </Button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <TextInput
+                    id="change-next-pin"
+                    label="PIN Baru (4–8 digit)"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={8}
+                    placeholder="PIN baru"
+                    value={nextPin}
+                    onChange={(e) => setNextPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                    required
+                  />
+                  <TextInput
+                    id="change-confirm-pin"
+                    label="Ulangi PIN Baru"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={8}
+                    placeholder="Konfirmasi PIN"
+                    value={confirmNextPin}
+                    onChange={(e) => setConfirmNextPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                    required
+                  />
                 </div>
+                <Button type="submit" size="sm" disabled={authLoading}>
+                  {authLoading ? 'Menyimpan...' : 'Simpan PIN Baru'}
+                </Button>
               </form>
-            ) : session ? (
-              <div className="space-y-5">
-                <Alert tone="positive" title="Authenticated Session Active">
-                  Signed in as <span className="font-mono">{session.user.email}</span> · Effective DB Role:{' '}
-                  <span className="font-mono font-semibold">{effectiveRole}</span>
-                </Alert>
-
-                {memberships.length > 0 ? (
-                  <div className="space-y-3 border border-subtle rounded-md p-3.5 bg-elevated/30">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="text-ink-secondary">Active Tenant Organization</span>
-                      <span className="font-mono text-accent">
-                        {activeMembership?.organizationName} ({activeMembership?.baseCurrency})
-                      </span>
-                    </div>
-                    {memberships.length > 1 && (
-                      <SelectInput
-                        label="Switch Organization Workspace"
-                        value={activeMembership?.organizationId ?? ''}
-                        onChange={(e) => void switchOrganization(e.target.value)}
-                        options={memberships.map((m) => ({
-                          value: m.organizationId,
-                          label: `${m.organizationName} (${m.roleCode})`,
-                        }))}
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={handleBootstrapOrg}
-                    className="space-y-3 border border-warning/40 rounded-md p-3.5 bg-warning/5"
-                  >
-                    <p className="text-xs font-semibold text-ink-primary">
-                      Initialize Your Tenant Organization Workspace
-                    </p>
-                    <p className="text-xs text-ink-secondary">
-                      Your user account has no active organization membership yet. Create an organization to provision an open fiscal period, starter COA, and owner role via secure RPC.
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <TextInput
-                        label="Organization Name"
-                        placeholder="PT Nusantara Manufaktur"
-                        value={orgName}
-                        onChange={(e) => setOrgName(e.target.value)}
-                        required
-                      />
-                      <TextInput
-                        label="Workspace Slug (Optional)"
-                        placeholder="nusantara-mfg"
-                        value={orgSlug}
-                        onChange={(e) => setOrgSlug(e.target.value)}
-                      />
-                      <SelectInput
-                        label="Base Currency (ISO 4217)"
-                        value={orgCurrency}
-                        onChange={(e) => setOrgCurrency(e.target.value)}
-                        options={['IDR', 'USD', 'SGD', 'EUR', 'JPY'].map((c) => ({
-                          value: c,
-                          label: c,
-                        }))}
-                      />
-                      <SelectInput
-                        label="Primary Industry"
-                        value={orgIndustry}
-                        onChange={(e) => setOrgIndustry(e.target.value)}
-                        options={[
-                          { value: 'MANUFACTURING', label: 'Manufacturing' },
-                          { value: 'SERVICES', label: 'Professional Services' },
-                          { value: 'RETAIL', label: 'Retail & Distribution' },
-                          { value: 'SAAS', label: 'SaaS / Technology' },
-                          { value: 'CONSTRUCTION', label: 'Construction / Project' },
-                          { value: 'GENERAL', label: 'Multi-Industry' },
-                        ]}
-                      />
-                    </div>
-                    <Button type="submit" size="sm" disabled={authLoading || orgName.trim().length < 2}>
-                      {authLoading ? 'Provisioning...' : 'Create Organization Workspace'}
-                    </Button>
-                  </form>
-                )}
-
-                <form onSubmit={handleSaveProfile} className="space-y-3 border-t border-subtle pt-4">
-                  <p className="text-xs font-semibold text-ink-primary">User Profile</p>
-                  {profileSavedMsg && (
-                    <Alert tone="positive" title="Profile Updated">
-                      {profileSavedMsg}
-                    </Alert>
-                  )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <TextInput
-                      label="Full Name"
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      required
-                    />
-                    <SelectInput
-                      label="Locale"
-                      value={profileLocale}
-                      onChange={(e) => setProfileLocale(e.target.value)}
-                      options={[
-                        { value: 'id-ID', label: 'Indonesia (id-ID)' },
-                        { value: 'en-US', label: 'English US (en-US)' },
-                        { value: 'en-SG', label: 'English SG (en-SG)' },
-                      ]}
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <Button type="submit" size="sm" variant="secondary" disabled={authLoading}>
-                      Save Profile
-                    </Button>
-                    <Button variant="danger" size="sm" onClick={signOut} disabled={authLoading}>
-                      Sign Out
-                    </Button>
-                  </div>
-                </form>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 border-b border-subtle pb-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={authMode === 'signin' ? 'primary' : 'ghost'}
-                    onClick={() => {
-                      clearAuthError();
-                      setAuthNotice(null);
-                      setAuthMode('signin');
-                    }}
-                  >
-                    Sign In
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={authMode === 'signup' ? 'primary' : 'ghost'}
-                    onClick={() => {
-                      clearAuthError();
-                      setAuthNotice(null);
-                      setAuthMode('signup');
-                    }}
-                  >
-                    Create Account
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={authMode === 'forgot' ? 'primary' : 'ghost'}
-                    onClick={() => {
-                      clearAuthError();
-                      setAuthNotice(null);
-                      setAuthMode('forgot');
-                    }}
-                  >
-                    Forgot Password
-                  </Button>
-                </div>
-
-                {pendingVerificationEmail && (
-                  <Alert tone="warning" title="Email Verification Pending">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span>Verify email sent to {pendingVerificationEmail}.</span>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => void resendVerification(pendingVerificationEmail)}
-                        disabled={authLoading}
-                      >
-                        Resend Verification
-                      </Button>
-                    </div>
-                  </Alert>
-                )}
-
-                {authMode === 'signin' && (
-                  <form onSubmit={handleLogin} className="space-y-4">
-                    <TextInput
-                      id="auth-email"
-                      label="Work Email"
-                      type="email"
-                      placeholder="finance.lead@company.com"
-                      value={email}
-                      onChange={(e) => {
-                        clearAuthError();
-                        setEmail(e.target.value);
-                      }}
-                      required
-                    />
-                    <TextInput
-                      id="auth-password"
-                      label="Password"
-                      type="password"
-                      placeholder="Enter password"
-                      value={password}
-                      onChange={(e) => {
-                        clearAuthError();
-                        setPassword(e.target.value);
-                      }}
-                      required
-                    />
-                    <Button type="submit" disabled={authLoading}>
-                      {authLoading ? 'Signing In...' : 'Sign In'}
-                    </Button>
-                  </form>
-                )}
-
-                {authMode === 'signup' && (
-                  <form onSubmit={handleSignUp} className="space-y-4">
-                    <TextInput
-                      id="signup-name"
-                      label="Full Name"
-                      placeholder="e.g., Agus Wiratama"
-                      value={fullName}
-                      onChange={(e) => {
-                        clearAuthError();
-                        setFullName(e.target.value);
-                      }}
-                      required
-                    />
-                    <TextInput
-                      id="signup-email"
-                      label="Work Email"
-                      type="email"
-                      placeholder="finance.lead@company.com"
-                      value={email}
-                      onChange={(e) => {
-                        clearAuthError();
-                        setEmail(e.target.value);
-                      }}
-                      required
-                    />
-                    <TextInput
-                      id="signup-password"
-                      label="Password (Min 6 characters)"
-                      type="password"
-                      placeholder="Create strong password"
-                      value={password}
-                      onChange={(e) => {
-                        clearAuthError();
-                        setPassword(e.target.value);
-                      }}
-                      required
-                    />
-                    <Button type="submit" disabled={authLoading || password.length < 6}>
-                      {authLoading ? 'Registering...' : 'Register Account'}
-                    </Button>
-                  </form>
-                )}
-
-                {authMode === 'forgot' && (
-                  <form onSubmit={handleForgotPassword} className="space-y-4">
-                    <TextInput
-                      id="forgot-email"
-                      label="Registered Email"
-                      type="email"
-                      placeholder="finance.lead@company.com"
-                      value={email}
-                      onChange={(e) => {
-                        clearAuthError();
-                        setEmail(e.target.value);
-                      }}
-                      required
-                    />
-                    <Button type="submit" disabled={authLoading}>
-                      {authLoading ? 'Sending...' : 'Send Recovery Link'}
-                    </Button>
-                  </form>
-                )}
-              </div>
             )}
           </div>
         </SurfacePanel>
 
+        {/* Theme & Optical Mode */}
         <SurfacePanel
           title="Terminal Theme &amp; Optical Mode"
-          subtitle="Dark Mode is the default for prolonged analytical sessions; Light Mode is provided as a full semantic alternative."
+          subtitle="Dark Mode adalah default untuk analisis intensif; Light Mode tersedia penuh sebagai alternatif."
         >
           <div className="flex items-center gap-3">
             <Button
@@ -554,10 +261,160 @@ export function SettingsAuthView() {
             </Button>
           </div>
           <p className="text-xs text-ink-secondary mt-4 leading-relaxed">
-            Active mode: <span className="font-mono text-ink-primary">{theme}</span>. Color tokens use CSS custom properties paired with Tailwind <code>@custom-variant dark</code> so surface and text contrast remain consistent across both modes.
+            Mode aktif: <span className="font-mono text-ink-primary">{theme}</span>. Token warna menggunakan CSS custom properties dengan Tailwind <code>@custom-variant dark</code>.
           </p>
+
+          <div className="mt-5 pt-4 border-t border-subtle space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-ink-primary">
+                  Sinkronisasi Cloud Supabase (Opsional)
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  Aplikasi berjalan penuh secara lokal via User &amp; PIN. Status Supabase saat ini:{' '}
+                  <strong className="font-mono">
+                    {supabaseConfigured ? 'Terkonfigurasi' : 'Mode Lokal (Standby)'}
+                  </strong>
+                </p>
+              </div>
+              <Button size="sm" variant="secondary" onClick={runDiagnostics} disabled={checkingConn}>
+                {checkingConn ? 'Checking...' : 'Check Connection'}
+              </Button>
+            </div>
+
+            {diagnostics && (
+              <Alert
+                tone={
+                  diagnostics.configured && diagnostics.authReachable && diagnostics.databaseReachable
+                    ? 'positive'
+                    : 'warning'
+                }
+                title={`Diagnostics (${diagnostics.latencyMs}ms)`}
+              >
+                <p className="text-xs">
+                  Configured: <strong className="font-mono">{String(diagnostics.configured)}</strong> ·
+                  Database: <strong className="font-mono">{String(diagnostics.databaseReachable)}</strong>
+                </p>
+              </Alert>
+            )}
+          </div>
         </SurfacePanel>
       </div>
+
+      {/* Daftar & Tambah User + PIN */}
+      <SurfacePanel
+        title="Daftar User &amp; PIN"
+        subtitle="Tambahkan pengguna baru cukup dengan Username, Role, dan PIN 4–8 digit tanpa akun email."
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div className="lg:col-span-3 space-y-2">
+            {pinUsers.map((u) => {
+              const isSelf = pinUser?.id === u.id;
+              return (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-subtle bg-canvas px-3.5 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-ink-primary truncate">
+                      {u.displayName}{' '}
+                      {isSelf && (
+                        <span className="ml-1 font-mono text-[11px] text-accent">(Anda)</span>
+                      )}
+                    </p>
+                    <p className="text-[11px] font-mono text-ink-muted">
+                      @{u.username} · Dibuat {u.createdAt.slice(0, 10)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {canManageUsers ? (
+                      <div className="w-56">
+                        <SelectInput
+                          aria-label={`Ubah role untuk ${u.username}`}
+                          value={u.roleCode}
+                          onChange={(e) =>
+                            void updatePinUserRole(u.id, e.target.value as RoleCode)
+                          }
+                          options={ROLE_OPTIONS}
+                        />
+                      </div>
+                    ) : (
+                      <span className="font-mono text-xs text-ink-secondary">{u.roleCode}</span>
+                    )}
+
+                    {canManageUsers && !isSelf && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void handleRemoveUser(u.id, u.username)}
+                        aria-label={`Hapus user ${u.username}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-negative" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <form
+            onSubmit={handleCreateUser}
+            className="lg:col-span-2 rounded-md border border-subtle bg-elevated/30 p-4 space-y-3"
+          >
+            <p className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+              <UserPlus className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
+              Tambah User &amp; PIN Baru
+            </p>
+            <TextInput
+              id="admin-add-username"
+              label="Username"
+              placeholder="contoh: sari.costing"
+              value={newUsername}
+              onChange={(e) => setNewUsername(e.target.value)}
+              disabled={!canManageUsers}
+              required
+            />
+            <TextInput
+              id="admin-add-displayname"
+              label="Nama Tampilan"
+              placeholder="contoh: Sari Dewi"
+              value={newDisplayName}
+              onChange={(e) => setNewDisplayName(e.target.value)}
+              disabled={!canManageUsers}
+            />
+            <SelectInput
+              id="admin-add-role"
+              label="Peran (Role RBAC)"
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as RoleCode)}
+              options={ROLE_OPTIONS}
+              disabled={!canManageUsers}
+            />
+            <TextInput
+              id="admin-add-pin"
+              label="PIN Awal (4–8 digit angka)"
+              type="password"
+              inputMode="numeric"
+              maxLength={8}
+              placeholder="contoh: 5678"
+              value={newUserPin}
+              onChange={(e) => setNewUserPin(e.target.value.replace(/\D/g, '').slice(0, 8))}
+              disabled={!canManageUsers}
+              required
+            />
+            <Button type="submit" size="sm" disabled={!canManageUsers || authLoading}>
+              {authLoading ? 'Menyimpan...' : 'Tambah User'}
+            </Button>
+            {!canManageUsers && (
+              <p className="text-[11px] text-ink-muted">
+                Penambahan atau perubahan role user memerlukan izin <code>iam:manage</code>.
+              </p>
+            )}
+          </form>
+        </div>
+      </SurfacePanel>
 
       <SurfacePanel
         title="Design System Component States"

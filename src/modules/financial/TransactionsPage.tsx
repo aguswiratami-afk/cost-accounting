@@ -49,7 +49,7 @@ export function TransactionsPage({
   pageHeading?: string;
   pageSubtitle?: string;
 }) {
-  const { session, effectiveRole, activeMembership, canAccess } = useAppSession();
+  const { session, activeUserId, effectiveRole, activeMembership, canAccess } = useAppSession();
   const [activeTab, setActiveTab] = useState<PageTab>('ledger');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -118,11 +118,11 @@ export function TransactionsPage({
 
   const serviceCtx: ServiceContext = useMemo(
     () => ({
-      userId: session?.user?.id ?? '11111111-1111-4111-8111-111111111111',
+      userId: activeUserId,
       organizationId: catalog?.organizationId ?? '22222222-2222-4222-8222-222222222222',
       roleCode: effectiveRole,
     }),
-    [session, catalog, effectiveRole]
+    [activeUserId, catalog, effectiveRole]
   );
 
   const canWrite = canAccess('financial:write');

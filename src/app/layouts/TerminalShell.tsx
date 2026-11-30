@@ -4,6 +4,7 @@ import { NAV_GROUPS, getNavItemById } from '../config/navigation.ts';
 import { useTheme } from '../../contexts/ThemeContext.tsx';
 import { useAppSession } from '../../contexts/AppSessionContext.tsx';
 import { Button } from '../../components/ui/Button.tsx';
+import { LiveStatusIcon } from '../../components/ui/LiveStatusIcon.tsx';
 import type { RouteId } from '../../types/domain.ts';
 
 export interface TerminalShellProps {
@@ -19,7 +20,7 @@ export function TerminalShell({
 }: TerminalShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const { canAccess, session } = useAppSession();
+  const { canAccess, pinUser, effectiveRole, lockSession } = useAppSession();
   const currentItem = getNavItemById(activeRoute);
 
   const handleSelectRoute = (id: RouteId) => {
@@ -127,6 +128,8 @@ export function TerminalShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <LiveStatusIcon />
+
             <Button
               size="sm"
               variant="ghost"
@@ -148,7 +151,17 @@ export function TerminalShell({
               variant="secondary"
               onClick={() => onNavigate('settings')}
             >
-              {session ? 'Account' : 'Auth & Setup'}
+              {pinUser ? `${pinUser.displayName} (${effectiveRole})` : 'User & PIN'}
+            </Button>
+
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={lockSession}
+              aria-label="Kunci sesi dan ganti user PIN"
+            >
+              <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Kunci PIN</span>
             </Button>
           </div>
         </header>

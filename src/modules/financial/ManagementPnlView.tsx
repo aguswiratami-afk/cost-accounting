@@ -37,7 +37,7 @@ interface PnlLineRow {
 }
 
 export function ManagementPnlView() {
-  const { session, activeMembership, effectiveRole } = useAppSession();
+  const { session, activeUserId, activeMembership, effectiveRole } = useAppSession();
   const [catalog, setCatalog] = useState<LedgerMasterCatalog | null>(null);
   const [transactions, setTransactions] = useState<DomainTransactionRecord[]>([]);
   const [periodId, setPeriodId] = useState('ALL');
@@ -61,14 +61,14 @@ export function ManagementPnlView() {
 
   const serviceCtx: ServiceContext = useMemo(
     () => ({
-      userId: session?.user?.id ?? '11111111-1111-4111-8111-111111111111',
+      userId: activeUserId,
       organizationId:
         activeMembership?.organizationId ??
         catalog?.organizationId ??
         '22222222-2222-4222-8222-222222222222',
       roleCode: effectiveRole,
     }),
-    [session?.user?.id, activeMembership?.organizationId, catalog?.organizationId, effectiveRole]
+    [activeUserId, activeMembership?.organizationId, catalog?.organizationId, effectiveRole]
   );
 
   const scopedTransactions = useMemo(
