@@ -37,9 +37,11 @@
 - Live database verification found 108 public tables and 108 public tables with RLS enabled.
 - All 17 migrations are present in the live database.
 - Vercel project `cost-accounting` is identified by project ID and has a READY production deployment.
-- The existing production `/api/health` route was absent (404), so the older deployment is not using the current API integration.
-- The 404 is deployment-state evidence: the latest known production deployment used commit `1c472b2`, while the local branch has not been pushed and contains `api/index.ts` plus `vercel.json` API routing.
-- A direct production-mode serverless-handler test now returns `/api/health` with status `ACTIVE`, `/api/v1/openapi.json` with OpenAPI 3.1, and the SPA route with HTTP 200.
+- The resolved production deployment is commit `3527115937a6bacf55d64486038b652c0fb62dd0`.
+- `/api/health` is ACTIVE on the production alias and exact deployment URL.
+- `/api/v1/openapi.json` is available as OpenAPI 3.1.0.
+- Supabase publishable-key auth settings are reachable and email auth is enabled.
+- An anonymous RLS-protected roles query is permitted only with 0 visible rows, confirming no unrestricted anonymous role data is exposed.
 - Vercel environment metadata contains public and server-sensitive key names. Any key prefixed with `VITE_` must contain only a public anon/publishable key; service-role, JWT secret, database password, and private Gemini credentials must remain server-only.
 - The final production build has a non-critical large-chunk warning (main JS approximately 296 KB gzipped).
 - Gemini is server-only and is currently not configured in the verified local environment.

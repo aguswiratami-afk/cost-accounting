@@ -24,6 +24,9 @@ Verified local results:
 - Production alias: `https://cost-accounting-pi.vercel.app`
 - Latest known deployment: READY
 - Production API route must be verified after a new deployment.
+- Verified production deployment: `dpl_CqUwgg1aLdC8gdRA2a8YFHzcSepM`
+- Verified commit: `3527115937a6bacf55d64486038b652c0fb62dd0`
+- Exact deployment URL: `https://cost-accounting-ak0ra6ln1-nmb11.vercel.app`
 
 ## Required environment variables
 
