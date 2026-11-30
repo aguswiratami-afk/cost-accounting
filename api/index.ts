@@ -1,13 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createApp } from '../server.ts';
+import { createApiApp } from '../src/server/app.ts';
 
-let appPromise: ReturnType<typeof createApp> | null = null;
+let app: ReturnType<typeof createApiApp> | null = null;
 
 export default async function handler(
   req: IncomingMessage,
   res: ServerResponse
 ): Promise<void> {
-  appPromise ??= createApp();
-  const app = await appPromise;
+  app ??= createApiApp();
   app(req, res);
 }

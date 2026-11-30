@@ -172,7 +172,8 @@ test('Production Readiness: Vercel API routing and Supabase security hardening a
   assert.match(vercelSrc, /\/api/);
 
   const apiSrc = fs.readFileSync(path.resolve(process.cwd(), 'api/index.ts'), 'utf8');
-  assert.match(apiSrc, /createApp/);
+  assert.match(apiSrc, /createApiApp/);
+  assert.doesNotMatch(apiSrc, /server\.ts/);
 
   const migrationSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'supabase/migrations/202611290017_security_hardening.sql'),
