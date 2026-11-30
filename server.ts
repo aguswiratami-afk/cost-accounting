@@ -114,7 +114,7 @@ function createGeminiClient(): GoogleGenAI | null {
   });
 }
 
-async function startServer() {
+export async function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
@@ -293,9 +293,20 @@ async function startServer() {
     });
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = await createApp();
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`[Cost Intelligence OS] Server listening on http://0.0.0.0:${PORT} (${IS_PROD ? 'production' : 'development'})`);
   });
 }
 
-void startServer();
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  void startServer();
+}

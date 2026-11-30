@@ -165,3 +165,19 @@ test('Production Readiness: Server security headers, rate-limiting, error middle
   const appSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
   assert.equal(appSrc.includes('canAccess(navItem.requiredPermission)'), true);
 });
+
+test('Production Readiness: Vercel API routing and Supabase security hardening are present', () => {
+  const vercelSrc = fs.readFileSync(path.resolve(process.cwd(), 'vercel.json'), 'utf8');
+  assert.match(vercelSrc, /"framework": "vite"/);
+  assert.match(vercelSrc, /\/api/);
+
+  const apiSrc = fs.readFileSync(path.resolve(process.cwd(), 'api/index.ts'), 'utf8');
+  assert.match(apiSrc, /createApp/);
+
+  const migrationSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase/migrations/202611290017_security_hardening.sql'),
+    'utf8'
+  );
+  assert.match(migrationSrc, /SET search_path/);
+  assert.match(migrationSrc, /REVOKE ALL ON FUNCTION .* FROM anon/);
+});
