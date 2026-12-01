@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ArrowRight, CalendarDays, TrendingUp } from 'lucide-react';
 import { NAV_ITEMS, type NavItemConfig } from '../../app/config/navigation.ts';
 import { clientEnv } from '../../app/config/env.ts';
@@ -14,6 +14,7 @@ import {
 } from '../../core/calculation/formulas/financialFormulas.ts';
 import { d, roundAmount, sumDecimals } from '../../core/calculation/precision.ts';
 import { buildDashboardExpenseAnalytics } from '../../core/analytics/dashboardExpenses.ts';
+import { buildDashboardExpenseNarrative } from '../../core/analytics/dashboardExpenseNarrative.ts';
 import {
   convertCurrencyWithFx,
   createMonetaryAmount,
@@ -39,6 +40,13 @@ const CURRENCY_OPTIONS: { value: CurrencyCode; label: string }[] = [
   { value: 'EUR', label: 'EUR — Euro' },
   { value: 'SGD', label: 'SGD — Singapore Dollar' },
   { value: 'JPY', label: 'JPY — Japanese Yen' },
+];
+
+const CHART_COLORS = [
+  'var(--ci-accent-gold)',
+  'var(--ci-accent-cyan)',
+  'var(--ci-accent-primary)',
+  'var(--ci-accent-magenta)',
 ];
 
 export function ExecutiveFoundationView({
@@ -195,6 +203,7 @@ export function ExecutiveFoundationView({
       buildDashboardExpenseAnalytics({
         transactions: scopedTransactions,
         classifications: catalog?.classifications ?? [],
+        departments: catalog?.departments ?? [],
       }),
     [catalog?.classifications, scopedTransactions]
   );
@@ -314,13 +323,14 @@ export function ExecutiveFoundationView({
     },
   ];
 
-  const maxMonthlySpend = expenseAnalytics.monthlySpend.reduce(
-    (max, row) => (d(row.amount).gt(max) ? d(row.amount) : max),
-    d(0)
-  );
-  const maxCategorySpend = expenseAnalytics.categorySpend.reduce(
-    (max, row) => (d(row.amount).gt(max) ? d(row.amount) : max),
-    d(0)
+  const costNarrative = useMemo(
+    () =>
+      buildDashboardExpenseNarrative({
+        analytics: expenseAnalytics,
+        currency: funcCurrency,
+        formatAmount: (amount) => formatTabularNumber(amount, funcScale),
+      }),
+    [expenseAnalytics, funcCurrency, funcScale]
   );
   const totalCost = roundAmount(sumDecimals([executiveSummary.cogs, executiveSummary.opex]));
 
@@ -478,10 +488,12 @@ export function ExecutiveFoundationView({
             <div>
               <p className="text-[11px] text-ink-secondary">Total outflow terposting</p>
               <p className="mt-0.5 font-mono text-lg font-semibold tabular-nums text-ink-primary">
-                {formatTabularNumber(expenseAnalytics.totalPostedOutflow, funcScale)}
+                {loading || loadError ? '—' : formatTabularNumber(expenseAnalytics.totalPostedOutflow, funcScale)}
               </p>
             </div>
-            <span className="text-[11px] text-ink-muted">{expenseAnalytics.transactions.length} transaksi</span>
+            <span className="text-[11px] text-ink-muted">
+              {loading ? 'Memuat…' : loadError ? 'Data tidak tersedia' : `${expenseAnalytics.transactions.length} transaksi`}
+            </span>
           </div>
 
           <section className="pt-3" aria-labelledby="expense-trend-heading">
@@ -489,43 +501,13 @@ export function ExecutiveFoundationView({
               <h3 id="expense-trend-heading" className="text-xs font-semibold text-ink-primary">Tren pengeluaran bulanan</h3>
               <TrendingUp className="h-3.5 w-3.5 text-cyan" aria-hidden="true" />
             </div>
-            {loading ? (
-              <div className="h-32 animate-pulse rounded-md bg-elevated" aria-label="Memuat tren pengeluaran" />
-            ) : expenseAnalytics.monthlySpend.length === 0 ? (
-              <EmptyState
-                title="Belum ada tren biaya"
-                description="Grafik akan terisi dari transaksi outflow POSTED pada periode terpilih."
-              />
-            ) : (
-              <div
-                className="flex h-32 items-end gap-2 overflow-x-auto border-b border-subtle pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                role="region"
-                aria-label="Grafik tren pengeluaran bulanan, dapat digulir horizontal"
-                tabIndex={0}
-              >
-                {expenseAnalytics.monthlySpend.map((month) => {
-                  const height = maxMonthlySpend.gt(0)
-                    ? Math.max(5, d(month.amount).dividedBy(maxMonthlySpend).times(100).toNumber())
-                    : 0;
-                  return (
-                    <div
-                      key={month.month}
-                      className="flex h-full min-w-12 flex-1 flex-col items-center justify-end gap-1"
-                      title={`${month.month}: ${formatTabularNumber(month.amount, funcScale)} ${funcCurrency} · ${month.transactionCount} transaksi`}
-                    >
-                      <span className="max-w-full truncate text-[9px] font-mono tabular-nums text-ink-muted">
-                        {formatTabularNumber(month.amount, funcScale)}
-                      </span>
-                      <div className="flex h-16 w-full max-w-10 items-end overflow-hidden rounded-t-sm bg-elevated">
-                        <div className="w-full rounded-t-sm bg-gold" style={{ height: `${height}%` }} />
-                      </div>
-                      <span className="text-[10px] text-ink-secondary">{month.month}</span>
-                      <span className="sr-only">{month.transactionCount} transaksi</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <MonthlySpendChart
+              rows={expenseAnalytics.monthlySpend}
+              currency={funcCurrency}
+              scale={funcScale}
+              loading={loading}
+              error={loadError}
+            />
           </section>
 
           <section className="pt-3" aria-labelledby="expense-mix-heading">
@@ -537,36 +519,88 @@ export function ExecutiveFoundationView({
               <div className="space-y-3" aria-label="Memuat komposisi biaya">
                 {[1, 2, 3].map((item) => <div key={item} className="h-5 animate-pulse rounded bg-elevated" />)}
               </div>
+            ) : loadError ? (
+              <p className="text-xs text-ink-muted">Komposisi disembunyikan karena data ledger gagal dimuat.</p>
             ) : expenseAnalytics.categorySpend.length === 0 ? (
               <p className="text-xs text-ink-muted">Kategori biaya akan muncul ketika tersedia di ledger.</p>
             ) : (
-              <ul className="space-y-2.5">
-                {expenseAnalytics.categorySpend.slice(0, 5).map((category, index) => {
-                  const width = maxCategorySpend.gt(0)
-                    ? d(category.amount).dividedBy(maxCategorySpend).times(100).toNumber()
-                    : 0;
-                  return (
-                    <li key={category.code}>
-                      <div className="mb-0.5 flex justify-between gap-3 text-[10px]">
-                        <span className="truncate text-ink-secondary">{category.label}</span>
-                        <span className="shrink-0 font-mono tabular-nums text-ink-primary">
-                          {formatTabularNumber(category.amount, funcScale)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-elevated">
-                        <div
-                          className={`h-full rounded-full ${index === 0 ? 'bg-gold' : index === 1 ? 'bg-cyan' : 'bg-accent'}`}
-                          style={{ width: `${width}%` }}
-                        />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <CostCompositionChart
+                rows={expenseAnalytics.categorySpend}
+                total={expenseAnalytics.totalPostedOutflow}
+                currency={funcCurrency}
+                scale={funcScale}
+              />
             )}
           </section>
         </SurfacePanel>
       </div>
+
+      <SurfacePanel
+        title="Analisis Biaya & Rekomendasi"
+        subtitle="Narasi deskriptif → diagnostik → prediktif → preskriptif, dihitung dari transaksi POSTED sesuai filter."
+        density="compact"
+      >
+        {loading ? (
+          <div className="grid gap-3 xl:grid-cols-2" aria-label="Memuat analisis biaya">
+            {[1, 2, 3, 4].map((item) => <div key={item} className="h-24 animate-pulse rounded-md bg-elevated" />)}
+          </div>
+        ) : loadError ? (
+          <p className="text-sm text-ink-secondary">Analisis ditahan sampai data ledger berhasil dimuat. Gunakan “Coba lagi” di atas untuk memuat ulang.</p>
+        ) : (
+          <div className="grid gap-4 xl:grid-cols-12">
+            <section className="min-w-0 xl:col-span-4" aria-labelledby="department-spend-heading">
+              <h3 id="department-spend-heading" className="mb-2 text-xs font-semibold text-ink-primary">
+                Outflow per departemen
+              </h3>
+              {expenseAnalytics.departmentSpend.length === 0 ? (
+                <p className="rounded-md border border-subtle bg-elevated/40 p-3 text-xs text-ink-muted">
+                  Belum ada transaksi POSTED untuk membandingkan departemen.
+                </p>
+              ) : (
+                <DepartmentSpendChart
+                  rows={expenseAnalytics.departmentSpend}
+                  total={expenseAnalytics.totalPostedOutflow}
+                  currency={funcCurrency}
+                  scale={funcScale}
+                />
+              )}
+            </section>
+            <ol className="grid min-w-0 gap-2 md:grid-cols-2 xl:col-span-8">
+              {costNarrative.map((stage, index) => (
+                <li
+                  key={stage.key}
+                  className={`min-w-0 rounded-md border border-subtle bg-elevated/40 p-3 ${
+                    stage.key === 'prescriptive' ? 'md:col-span-2' : ''
+                  }`}
+                >
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <span
+                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-canvas"
+                      style={{ backgroundColor: CHART_COLORS[index] }}
+                      aria-hidden="true"
+                    >
+                      {index + 1}
+                    </span>
+                    <h3 className="text-xs font-semibold text-ink-primary">{stage.title}</h3>
+                  </div>
+                  <p className="text-xs leading-relaxed text-ink-primary">{stage.summary}</p>
+                  <p className="mt-1.5 text-[11px] leading-relaxed text-ink-secondary">{stage.detail}</p>
+                  {stage.actions && (
+                    <ul className="mt-2 space-y-1.5 border-t border-subtle pt-2 text-[11px] leading-relaxed text-ink-secondary">
+                      {stage.actions.map((action) => (
+                        <li key={action} className="flex gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-magenta" aria-hidden="true" />
+                          <span>{action}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </SurfacePanel>
 
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Button variant="secondary" onClick={() => onNavigate('transactions')}>Buku Besar Transaksi</Button>
@@ -731,4 +765,270 @@ function DashboardMetric({
       <p className="mt-0.5 truncate text-[10px] text-ink-muted">{loading ? 'Memuat data ledger…' : detail}</p>
     </article>
   );
+}
+
+function MonthlySpendChart({
+  rows,
+  currency,
+  scale,
+  loading,
+  error,
+}: {
+  rows: Array<{ month: string; amount: string; transactionCount: number }>;
+  currency: string;
+  scale: number;
+  loading: boolean;
+  error: string | null;
+}) {
+  const chartId = useId();
+  const chartRows = rows.slice(-6);
+  const maximum = chartRows.reduce(
+    (max, row) => (d(row.amount).gt(max) ? d(row.amount) : max),
+    d(0)
+  );
+  const points = chartRows.map((row, index) => {
+    const ratio = maximum.gt(0) ? d(row.amount).dividedBy(maximum).toNumber() : 0;
+    return {
+      ...row,
+      x: chartRows.length === 1 ? 320 : 38 + (index * 564) / (chartRows.length - 1),
+      y: 145 - ratio * 104,
+    };
+  });
+  const linePath = points.map((point, index) =>
+    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
+  ).join(' ');
+  const areaPath = points.length > 1
+    ? `${linePath} L ${points[points.length - 1].x} 154 L ${points[0].x} 154 Z`
+    : '';
+  const description = points.length
+    ? points.map((point) =>
+        `${point.month}: ${formatTabularNumber(point.amount, scale)} ${currency}, ${point.transactionCount} transaksi`
+      ).join('; ')
+    : 'Belum ada pengeluaran POSTED untuk ditampilkan.';
+
+  if (loading) {
+    return <div className="h-36 animate-pulse rounded-md bg-elevated" aria-label="Memuat tren pengeluaran" />;
+  }
+  if (error) {
+    return <p className="py-4 text-xs text-ink-muted">Tren disembunyikan karena data ledger gagal dimuat.</p>;
+  }
+  if (rows.length === 0) {
+    return <EmptyState title="Belum ada tren biaya" description="Grafik akan terisi dari transaksi outflow POSTED pada periode terpilih." />;
+  }
+
+  return (
+    <figure>
+      <svg
+        className="h-36 w-full overflow-visible"
+        viewBox="0 0 640 188"
+        role="img"
+        aria-labelledby={`${chartId}-title ${chartId}-description`}
+      >
+        <title id={`${chartId}-title`}>Tren pengeluaran bulanan</title>
+        <desc id={`${chartId}-description`}>{description}</desc>
+        {[41, 79, 117, 154].map((y) => (
+          <line key={y} x1="30" x2="610" y1={y} y2={y} stroke="var(--ci-border-subtle)" strokeDasharray="3 5" />
+        ))}
+        {areaPath && <path d={areaPath} fill="var(--ci-accent-cyan)" fillOpacity="0.12" />}
+        {points.length > 1 && (
+          <path d={linePath} fill="none" stroke="var(--ci-accent-cyan)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        )}
+        {points.map((point) => (
+          <g key={point.month}>
+            <circle cx={point.x} cy={point.y} r="5" fill="var(--ci-accent-gold)" stroke="var(--ci-bg-surface)" strokeWidth="2" />
+            <text x={point.x} y="177" fill="var(--ci-text-muted)" fontSize="10" textAnchor="middle">
+              {shortMonth(point.month)}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <figcaption className="mt-1 text-[10px] text-ink-muted">
+        {points.length > 1 ? `Maksimal ${points.length} bulan terakhir · nilai ${currency} · hanya transaksi POSTED` : `1 bulan tersedia · nilai ${currency}`}
+      </figcaption>
+      <div className="sr-only">
+        <table>
+          <caption>Data tren pengeluaran bulanan dalam {currency}</caption>
+          <thead>
+            <tr><th scope="col">Bulan</th><th scope="col">Outflow</th><th scope="col">Transaksi</th></tr>
+          </thead>
+          <tbody>
+            {points.map((point) => (
+              <tr key={point.month}>
+                <th scope="row">{point.month}</th>
+                <td>{formatTabularNumber(point.amount, scale)} {currency}</td>
+                <td>{point.transactionCount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}
+
+function CostCompositionChart({
+  rows,
+  total,
+  currency,
+  scale,
+}: {
+  rows: Array<{ code: string; label: string; amount: string; transactionCount: number }>;
+  total: string;
+  currency: string;
+  scale: number;
+}) {
+  const topRows = rows.slice(0, 3);
+  const remainingRows = rows.slice(3);
+  const slices = [
+    ...topRows.map((row) => ({ label: row.label, amount: row.amount, key: row.code })),
+    ...(remainingRows.length
+      ? [{
+          label: 'Kategori lainnya',
+          amount: roundAmount(sumDecimals(remainingRows.map((row) => row.amount))),
+          key: 'other',
+        }]
+      : []),
+  ];
+  const chartTotal = sumDecimals(slices.map((slice) => slice.amount));
+  if (!chartTotal.gt(0)) {
+    return <EmptyState title="Belum ada nilai biaya" description="Komposisi akan tersedia saat ledger memuat outflow POSTED bernilai positif." />;
+  }
+
+  let cursor = d(0);
+  const gradient = slices.map((slice, index) => {
+    const start = cursor.toDecimalPlaces(3).toNumber();
+    cursor = cursor.plus(d(slice.amount).dividedBy(chartTotal).times(100));
+    const end = index === slices.length - 1 ? 100 : cursor.toDecimalPlaces(3).toNumber();
+    return `${CHART_COLORS[index % CHART_COLORS.length]} ${start}% ${end}%`;
+  }).join(', ');
+
+  return (
+    <figure>
+      <div className="flex items-center gap-3">
+        <div
+          className="relative h-28 w-28 shrink-0 rounded-full"
+          style={{ backgroundImage: `conic-gradient(${gradient})` }}
+          role="img"
+          aria-label={`Komposisi outflow menurut kategori; total ${formatTabularNumber(total, scale)} ${currency}.`}
+        >
+          <div className="absolute inset-4 flex flex-col items-center justify-center rounded-full bg-surface">
+            <span className="text-[9px] uppercase tracking-wide text-ink-muted">Total</span>
+            <span className="max-w-full truncate px-1 font-mono text-[9px] font-semibold tabular-nums text-ink-primary">
+              {formatTabularNumber(total, scale)}
+            </span>
+          </div>
+        </div>
+        <ul className="min-w-0 flex-1 space-y-1.5">
+          {slices.map((slice, index) => {
+            const share = chartTotal.gt(0)
+              ? d(slice.amount).dividedBy(chartTotal).times(100).toDecimalPlaces(1).toFixed(1)
+              : '0.0';
+            return (
+              <li key={slice.key} className="min-w-0 text-[10px]">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-ink-secondary">{slice.label}</span>
+                  <span className="shrink-0 font-mono tabular-nums text-ink-primary">{share}%</span>
+                </div>
+                <p className="truncate pl-3.5 font-mono text-[9px] tabular-nums text-ink-muted">
+                  {formatTabularNumber(slice.amount, scale)} {currency}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <figcaption className="sr-only">Komposisi pengeluaran menurut kategori biaya, nilai dalam {currency}.</figcaption>
+      <div className="sr-only">
+        <table>
+          <caption>Rincian komposisi pengeluaran dalam {currency}</caption>
+          <thead><tr><th scope="col">Kategori</th><th scope="col">Outflow</th><th scope="col">Porsi</th></tr></thead>
+          <tbody>
+            {slices.map((slice) => (
+              <tr key={slice.key}>
+                <th scope="row">{slice.label}</th>
+                <td>{formatTabularNumber(slice.amount, scale)} {currency}</td>
+                <td>{chartTotal.gt(0) ? d(slice.amount).dividedBy(chartTotal).times(100).toDecimalPlaces(1).toFixed(1) : '0.0'}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}
+
+function DepartmentSpendChart({
+  rows,
+  total,
+  currency,
+  scale,
+}: {
+  rows: Array<{ departmentId: string | null; label: string; amount: string; transactionCount: number }>;
+  total: string;
+  currency: string;
+  scale: number;
+}) {
+  const maximum = rows.reduce(
+    (max, row) => (d(row.amount).gt(max) ? d(row.amount) : max),
+    d(0)
+  );
+
+  return (
+    <figure>
+      <ul className="space-y-3">
+        {rows.map((row, index) => {
+          const width = maximum.gt(0) ? d(row.amount).dividedBy(maximum).times(100).toNumber() : 0;
+          const share = d(total).gt(0) ? d(row.amount).dividedBy(d(total)).times(100).toDecimalPlaces(1).toFixed(1) : '0.0';
+          return (
+            <li key={row.departmentId ?? 'unassigned'}>
+              <div className="mb-1 flex items-start justify-between gap-2 text-[10px]">
+                <span className="min-w-0 truncate text-ink-secondary">{row.label}</span>
+                <span className="shrink-0 font-mono tabular-nums text-ink-primary">{formatTabularNumber(row.amount, scale)} {currency}</span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-elevated"
+                role="img"
+                aria-label={`${row.label}: ${formatTabularNumber(row.amount, scale)} ${currency}, ${share}% dari total`}
+              >
+                <div
+                  className="h-full rounded-full"
+                  style={{ width: `${width}%`, backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
+                />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <figcaption className="mt-3 text-[10px] text-ink-muted">
+        Dibandingkan dengan transaksi POSTED dalam filter aktif.
+      </figcaption>
+      <div className="sr-only">
+        <table>
+          <caption>Outflow per departemen dalam {currency}</caption>
+          <thead><tr><th scope="col">Departemen</th><th scope="col">Outflow</th><th scope="col">Jumlah transaksi</th></tr></thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.departmentId ?? 'unassigned'}>
+                <th scope="row">{row.label}</th>
+                <td>{formatTabularNumber(row.amount, scale)} {currency}</td>
+                <td>{row.transactionCount}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </figure>
+  );
+}
+
+function shortMonth(month: string): string {
+  const [year, value] = month.split('-').map(Number);
+  return new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(year, value - 1, 1)))
+    .replace('.', '');
 }

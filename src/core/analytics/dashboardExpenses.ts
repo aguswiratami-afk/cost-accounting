@@ -12,11 +12,18 @@ export interface DashboardExpenseAnalytics {
     amount: string;
     transactionCount: number;
   }>;
+  departmentSpend: Array<{
+    departmentId: string | null;
+    label: string;
+    amount: string;
+    transactionCount: number;
+  }>;
 }
 
 export function buildDashboardExpenseAnalytics(params: {
   transactions: readonly DomainTransactionRecord[];
   classifications: readonly TransactionClassification[];
+  departments?: readonly { id: string; name: string }[];
   startDate?: string;
   endDate?: string;
   departmentId?: string;
@@ -39,6 +46,8 @@ export function buildDashboardExpenseAnalytics(params: {
 
   const months = new Map<string, { amount: ReturnType<typeof d>; transactionCount: number }>();
   const categories = new Map<string, { amount: ReturnType<typeof d>; transactionCount: number }>();
+  const departments = new Map<string, { amount: ReturnType<typeof d>; transactionCount: number }>();
+  const departmentNames = new Map((params.departments ?? []).map(({ id, name }) => [id, name]));
   let total = d(0);
 
   for (const transaction of transactions) {
@@ -58,18 +67,36 @@ export function buildDashboardExpenseAnalytics(params: {
     categoryTotal.amount = categoryTotal.amount.plus(amount);
     categoryTotal.transactionCount += 1;
     categories.set(transaction.classificationCode, categoryTotal);
+
+    const departmentKey = transaction.departmentId ?? '';
+    const departmentTotal = departments.get(departmentKey) ?? {
+      amount: d(0),
+      transactionCount: 0,
+    };
+    departmentTotal.amount = departmentTotal.amount.plus(amount);
+    departmentTotal.transactionCount += 1;
+    departments.set(departmentKey, departmentTotal);
   }
+
+  const monthKeys = [...months.keys()].sort();
+  const monthRange = monthKeys.length
+    ? Array.from(
+        { length: monthIndex(monthKeys[monthKeys.length - 1]) - monthIndex(monthKeys[0]) + 1 },
+        (_, index) => monthKey(monthIndex(monthKeys[0]) + index)
+      )
+    : [];
 
   return {
     transactions,
     totalPostedOutflow: roundAmount(total),
-    monthlySpend: [...months.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, value]) => ({
+    monthlySpend: monthRange.map((month) => {
+      const value = months.get(month);
+      return {
         month,
-        amount: roundAmount(value.amount),
-        transactionCount: value.transactionCount,
-      })),
+        amount: roundAmount(value?.amount ?? d(0)),
+        transactionCount: value?.transactionCount ?? 0,
+      };
+    }),
     categorySpend: [...categories.entries()]
       .map(([code, value]) => ({
         code,
@@ -78,5 +105,26 @@ export function buildDashboardExpenseAnalytics(params: {
         transactionCount: value.transactionCount,
       }))
       .sort((a, b) => d(b.amount).comparedTo(a.amount)),
+    departmentSpend: [...departments.entries()]
+      .map(([departmentId, value]) => ({
+        departmentId: departmentId || null,
+        label: departmentId
+          ? departmentNames.get(departmentId) ?? 'Departemen tidak terpetakan'
+          : 'Tidak ditentukan',
+        amount: roundAmount(value.amount),
+        transactionCount: value.transactionCount,
+      }))
+      .sort((a, b) => d(b.amount).comparedTo(a.amount)),
   };
+}
+
+function monthIndex(month: string): number {
+  const [year, value] = month.split('-').map(Number);
+  return year * 12 + value - 1;
+}
+
+function monthKey(index: number): string {
+  const year = Math.floor(index / 12);
+  const month = (index % 12) + 1;
+  return `${year}-${String(month).padStart(2, '0')}`;
 }
