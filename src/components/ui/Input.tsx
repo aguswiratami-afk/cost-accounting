@@ -14,7 +14,7 @@ export interface TextInputProps
     BaseFieldProps {}
 
 const INPUT_BASE =
-  'w-full h-10 rounded-md bg-canvas border border-subtle px-3 text-sm text-ink-primary placeholder:text-ink-muted transition-colors focus-visible:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50';
+  'w-full h-10 rounded-md bg-canvas border border-control-border px-3 text-sm text-ink-primary placeholder:text-ink-muted transition-colors focus-visible:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-50';
 
 export function TextInput({
   label,

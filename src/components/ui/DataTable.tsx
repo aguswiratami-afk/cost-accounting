@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 import { Button } from './Button.tsx';
 import { EmptyState, ErrorState, TableSkeleton } from './Feedback.tsx';
@@ -30,6 +30,7 @@ export interface DataTableProps<T> {
   onSort?: (key: string) => void;
   onRowClick?: (row: T) => void;
   density?: 'comfortable' | 'compact';
+  caption?: string;
 }
 
 export function DataTable<T>({
@@ -49,9 +50,12 @@ export function DataTable<T>({
   onSort,
   onRowClick,
   density = 'comfortable',
+  caption,
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter((c) => !c.hidden);
   const cellSpacing = density === 'compact' ? 'py-1.5 px-2.5 sm:px-3' : 'py-2.5 px-3.5';
+  const captionId = useId();
+  const accessibleCaption = caption ?? `Tabel data: ${visibleColumns.map((column) => column.header).join(', ')}`;
 
   if (isLoading) {
     return <TableSkeleton rows={5} columns={Math.max(visibleColumns.length, 4)} />;
@@ -67,8 +71,14 @@ export function DataTable<T>({
 
   return (
     <div className="w-full">
-      <div className="w-full overflow-x-auto border border-subtle rounded-md">
+      <div
+        role="region"
+        aria-labelledby={captionId}
+        tabIndex={0}
+        className="w-full overflow-x-auto rounded-md border border-control-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+      >
         <table className="w-full border-collapse text-left">
+        <caption id={captionId} className="sr-only">{accessibleCaption}</caption>
           <thead>
             <tr className="border-b border-subtle bg-elevated/60">
               {visibleColumns.map((col) => {

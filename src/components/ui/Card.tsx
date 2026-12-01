@@ -40,7 +40,7 @@ export function SurfacePanel({
               <p className="text-xs text-ink-secondary mt-0.5">{subtitle}</p>
             )}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="w-full min-w-0 shrink-0 sm:w-auto">{action}</div>}
         </div>
       )}
       <div className={spacing.body}>{children}</div>

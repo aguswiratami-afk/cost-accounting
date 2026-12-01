@@ -205,6 +205,7 @@ export function LiveStatusIcon({ compact = false }: { compact?: boolean }) {
         type="button"
         onClick={() => setPopoverOpen((prev) => !prev)}
         aria-expanded={popoverOpen}
+        aria-controls={popoverOpen ? 'web-health-details' : undefined}
         aria-label={`Status web: ${visual.badgeLabel} — ${evaluation.headline}`}
         title={evaluation.headline}
         className={`h-9 px-2.5 rounded-md border inline-flex items-center gap-1.5 text-xs font-mono font-bold tracking-wider transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas ${visual.buttonClass}`}
@@ -225,7 +226,8 @@ export function LiveStatusIcon({ compact = false }: { compact?: boolean }) {
 
       {popoverOpen && (
         <div
-          role="dialog"
+          id="web-health-details"
+          role="region"
           aria-label="Pemeriksaan Status Aktif Web"
           className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-lg bg-surface border border-subtle shadow-lg p-3.5 z-50 space-y-3"
         >

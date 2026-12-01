@@ -11,11 +11,13 @@
   --color-elevated: var(--ci-bg-elevated);
   --color-subtle: var(--ci-border-subtle);
   --color-strong: var(--ci-border-strong);
+  --color-control-border: var(--ci-border-control);
   --color-ink-primary: var(--ci-text-primary);
   --color-ink-secondary: var(--ci-text-secondary);
   --color-ink-muted: var(--ci-text-muted);
   --color-accent: var(--ci-accent-primary);
   --color-accent-hover: var(--ci-accent-hover);
+  --color-accent-foreground: var(--ci-accent-foreground);
   --color-positive: var(--ci-positive);
   --color-warning: var(--ci-warning);
   --color-negative: var(--ci-negative);
@@ -24,39 +26,68 @@
 }
 
 :root {
+  color-scheme: light;
   --ci-bg-canvas: #f5f7fa;
   --ci-bg-surface: #ffffff;
   --ci-bg-elevated: #edf2f7;
   --ci-border-subtle: #e2e8f0;
   --ci-border-strong: #cbd5e1;
+  --ci-border-control: #64748b;
   --ci-text-primary: #0f172a;
   --ci-text-secondary: #475569;
   --ci-text-muted: #64748b;
-  --ci-accent-primary: #0284c7;
-  --ci-accent-hover: #0369a1;
-  --ci-accent-gold: #b7791f;
-  --ci-accent-cyan: #0891b2;
-  --ci-positive: #16a34a;
-  --ci-warning: #d97706;
+  --ci-accent-primary: #0369a1;
+  --ci-accent-hover: #075985;
+  --ci-accent-foreground: #ffffff;
+  --ci-accent-gold: #8a5700;
+  --ci-accent-cyan: #0e7490;
+  --ci-positive: #15803d;
+  --ci-warning: #a16207;
   --ci-negative: #dc2626;
 }
 
 .dark {
+  color-scheme: dark;
   --ci-bg-canvas: #0b1220;
   --ci-bg-surface: #111c2e;
   --ci-bg-elevated: #162235;
   --ci-border-subtle: #263449;
   --ci-border-strong: #3a4b61;
+  --ci-border-control: #64748b;
   --ci-text-primary: #f1f5f9;
   --ci-text-secondary: #94a3b8;
-  --ci-text-muted: #64748b;
+  --ci-text-muted: #94a3b8;
   --ci-accent-primary: #3b82f6;
   --ci-accent-hover: #60a5fa;
+  --ci-accent-foreground: #020617;
   --ci-accent-gold: #f0c56a;
   --ci-accent-cyan: #22d3ee;
   --ci-positive: #22c55e;
   --ci-warning: #f59e0b;
   --ci-negative: #ef4444;
+}
+
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --ci-bg-canvas: Canvas;
+    --ci-bg-surface: Canvas;
+    --ci-bg-elevated: Canvas;
+    --ci-border-subtle: ButtonBorder;
+    --ci-border-strong: CanvasText;
+    --ci-border-control: ButtonBorder;
+    --ci-text-primary: CanvasText;
+    --ci-text-secondary: CanvasText;
+    --ci-text-muted: GrayText;
+    --ci-accent-primary: LinkText;
+    --ci-accent-hover: LinkText;
+    --ci-accent-foreground: HighlightText;
+    --ci-accent-gold: Highlight;
+    --ci-accent-cyan: LinkText;
+    --ci-positive: Highlight;
+    --ci-warning: Mark;
+    --ci-negative: Mark;
+  }
 }
 
 @layer base {

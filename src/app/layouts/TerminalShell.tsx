@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   ArrowLeftRight,
@@ -72,18 +72,73 @@ export function TerminalShell({
 }: TerminalShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement>(null);
   const { theme, toggleTheme } = useTheme();
   const { canAccess, pinUser, effectiveRole, lockSession } = useAppSession();
   const currentItem = getNavItemById(activeRoute);
   const compactSidebar = desktopCollapsed && !mobileMenuOpen;
 
   useEffect(() => {
+    document.title = `${currentItem.label} | Cost Intelligence OS`;
+  }, [currentItem.label]);
+
+  useEffect(() => {
     if (!mobileMenuOpen) return;
+
+    const drawer = mobileDrawerRef.current;
+    const previouslyFocused = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const focusableElements = () =>
+      Array.from(
+        drawer?.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      ).filter((element) => element.offsetParent !== null);
+
+    drawer?.querySelector<HTMLElement>('[data-mobile-menu-close]')?.focus();
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false);
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const focusable = focusableElements();
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (!first || !last) {
+        event.preventDefault();
+        drawer?.focus();
+      } else if (event.shiftKey && (document.activeElement === first || !drawer?.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !drawer?.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused && previouslyFocused.offsetParent !== null) {
+        previouslyFocused?.focus();
+      } else {
+        document.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
+      }
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const desktopLayout = window.matchMedia('(min-width: 64rem)');
+    const closeOnDesktop = () => {
+      if (desktopLayout.matches) setMobileMenuOpen(false);
+    };
+    desktopLayout.addEventListener('change', closeOnDesktop);
+    return () => desktopLayout.removeEventListener('change', closeOnDesktop);
   }, [mobileMenuOpen]);
 
   const handleSelectRoute = (id: RouteId) => {
@@ -92,12 +147,12 @@ export function TerminalShell({
   };
 
   const sidebarContent = (
-    <div className={`flex h-full flex-col border-r border-white/10 bg-[#0b1220] text-slate-200 ${compactSidebar ? 'items-center' : ''}`}>
-      <div className={`flex h-14 shrink-0 items-center border-b border-white/10 ${compactSidebar ? 'w-full justify-center px-1' : 'justify-between px-4'}`}>
+    <div className={`flex h-full flex-col border-r border-subtle bg-surface text-ink-primary ${compactSidebar ? 'items-center' : ''}`}>
+      <div className={`flex h-14 shrink-0 items-center border-b border-subtle ${compactSidebar ? 'w-full justify-center px-1' : 'justify-between px-4'}`}>
         {compactSidebar ? (
           <span className="font-display text-sm font-bold tracking-wide text-gold" title="Cost Intelligence OS">CI</span>
         ) : (
-          <span className="truncate font-display text-sm font-bold tracking-tight text-white">
+          <span className="truncate font-display text-sm font-bold tracking-tight text-ink-primary">
             Cost Intelligence OS
           </span>
         )}
@@ -108,7 +163,7 @@ export function TerminalShell({
             aria-label={desktopCollapsed ? 'Perluas navigasi' : 'Ciutkan navigasi'}
             aria-expanded={!desktopCollapsed}
             title={desktopCollapsed ? 'Perluas navigasi' : 'Ciutkan navigasi'}
-            className="hidden h-8 w-8 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-elevated hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:inline-flex"
           >
             {desktopCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
           </button>
@@ -116,17 +171,18 @@ export function TerminalShell({
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Tutup menu navigasi"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:hidden"
+            data-mobile-menu-close
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-muted hover:bg-elevated hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold lg:hidden"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      <nav className={`flex-1 space-y-5 overflow-y-auto py-4 ${compactSidebar ? 'w-full px-1.5' : 'px-2.5'}`} aria-label="Navigasi Utama">
+      <nav className={`flex-1 space-y-5 overflow-y-auto overscroll-contain py-4 ${compactSidebar ? 'w-full px-1.5' : 'px-2.5'}`} aria-label="Navigasi Utama">
         {NAV_GROUPS.map((group) => (
           <div key={group.id}>
-            <p className={`mb-1.5 px-2.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500 ${compactSidebar ? 'sr-only' : ''}`}>
+            <p className={`mb-1.5 px-2.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-ink-muted ${compactSidebar ? 'sr-only' : ''}`}>
               {group.label}
             </p>
             <ul className="space-y-0.5">
@@ -146,8 +202,8 @@ export function TerminalShell({
                         compactSidebar ? 'justify-center px-1.5 py-2.5' : 'justify-between px-2.5 py-2'
                       } ${
                         isActive
-                          ? 'border-gold/30 bg-gold/10 text-gold'
-                          : 'border-transparent text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                          ? 'border-gold/50 border-l-4 bg-gold/10 text-gold'
+                          : 'border-transparent text-ink-secondary hover:bg-elevated hover:text-ink-primary'
                       }`}
                     >
                       <span className={`flex min-w-0 items-center ${compactSidebar ? '' : 'gap-2.5'}`}>
@@ -155,7 +211,7 @@ export function TerminalShell({
                         {!compactSidebar && <span className="truncate">{item.label}</span>}
                       </span>
                       {!compactSidebar && !permitted && (
-                        <Lock className="h-3 w-3 shrink-0 text-slate-500" aria-label="Akses dibatasi untuk role saat ini" />
+                        <Lock className="h-3 w-3 shrink-0 text-ink-muted" aria-label="Akses dibatasi untuk role saat ini" />
                       )}
                     </button>
                   </li>
@@ -169,10 +225,17 @@ export function TerminalShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-canvas text-ink-primary">
+    <div className="min-h-dvh flex bg-canvas text-ink-primary">
+      <a
+        href="#app-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:text-ink-primary focus:ring-2 focus:ring-accent"
+      >
+        Lewati ke konten utama
+      </a>
       {/* Desktop Sidebar */}
       <aside
-        className="sticky top-0 hidden h-screen shrink-0 transition-[width] duration-200 lg:block"
+        inert={mobileMenuOpen}
+        className="sticky top-0 hidden h-dvh shrink-0 transition-[width] duration-200 lg:block"
         style={{ width: desktopCollapsed ? 68 : 230 }}
       >
         {sidebarContent}
@@ -181,17 +244,19 @@ export function TerminalShell({
       {/* Mobile / Tablet Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <button
-            type="button"
+          <div
+            aria-hidden="true"
             className="fixed inset-0 bg-black/60"
             onClick={() => setMobileMenuOpen(false)}
-            aria-label="Tutup menu navigasi"
           />
           <aside
+            id="mobile-navigation-drawer"
+            ref={mobileDrawerRef}
             role="dialog"
             aria-modal="true"
             aria-label="Navigasi utama"
-            className="relative z-10 h-full w-72 max-w-[85vw]"
+            tabIndex={-1}
+            className="relative z-10 h-dvh w-72 max-w-[85vw]"
           >
             {sidebarContent}
           </aside>
@@ -199,13 +264,15 @@ export function TerminalShell({
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div inert={mobileMenuOpen} className="flex-1 min-w-0 flex flex-col">
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-subtle bg-surface/95 px-3 backdrop-blur-sm sm:gap-4 sm:px-5">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu navigasi"
+              aria-expanded={mobileMenuOpen}
+              aria-controls={mobileMenuOpen ? 'mobile-navigation-drawer' : undefined}
               className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-elevated hover:text-ink-primary lg:hidden"
             >
               <Menu className="w-4 h-4" />
@@ -256,7 +323,7 @@ export function TerminalShell({
               size="sm"
               variant="ghost"
               onClick={lockSession}
-              aria-label="Kunci sesi dan ganti user PIN"
+              aria-label="Kunci PIN dan ganti user"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Kunci PIN</span>
@@ -264,7 +331,7 @@ export function TerminalShell({
           </div>
         </header>
 
-        <main className="flex-1 p-3 sm:p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        <main id="app-main" tabIndex={-1} className="flex-1 p-3 sm:p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

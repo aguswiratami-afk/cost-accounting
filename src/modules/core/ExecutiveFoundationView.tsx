@@ -339,7 +339,7 @@ export function ExecutiveFoundationView({
             Snapshot biaya terposting, kinerja P&amp;L, dan aktivitas ledger organisasi.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-1.5 xl:flex xl:items-end">
+        <div className="grid grid-cols-1 gap-1.5 min-[360px]:grid-cols-2 xl:flex xl:items-end">
           <SelectInput
             id="dashboard-period"
             label="Periode"
@@ -454,6 +454,7 @@ export function ExecutiveFoundationView({
             rows={visibleExpenseTransactions}
             getRowKey={(row) => row.id}
             density="compact"
+            caption="Pengeluaran terbaru"
             isLoading={loading}
             errorMessage={loadError}
             onRetry={() => void loadLedger()}
@@ -496,7 +497,12 @@ export function ExecutiveFoundationView({
                 description="Grafik akan terisi dari transaksi outflow POSTED pada periode terpilih."
               />
             ) : (
-              <div className="flex h-32 items-end gap-2 overflow-x-auto border-b border-subtle pb-2">
+              <div
+                className="flex h-32 items-end gap-2 overflow-x-auto border-b border-subtle pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                role="region"
+                aria-label="Grafik tren pengeluaran bulanan, dapat digulir horizontal"
+                tabIndex={0}
+              >
                 {expenseAnalytics.monthlySpend.map((month) => {
                   const height = maxMonthlySpend.gt(0)
                     ? Math.max(5, d(month.amount).dividedBy(maxMonthlySpend).times(100).toNumber())
@@ -514,6 +520,7 @@ export function ExecutiveFoundationView({
                         <div className="w-full rounded-t-sm bg-gold" style={{ height: `${height}%` }} />
                       </div>
                       <span className="text-[10px] text-ink-secondary">{month.month}</span>
+                      <span className="sr-only">{month.transactionCount} transaksi</span>
                     </div>
                   );
                 })}
@@ -533,13 +540,13 @@ export function ExecutiveFoundationView({
             ) : expenseAnalytics.categorySpend.length === 0 ? (
               <p className="text-xs text-ink-muted">Kategori biaya akan muncul ketika tersedia di ledger.</p>
             ) : (
-              <div className="space-y-2.5">
+              <ul className="space-y-2.5">
                 {expenseAnalytics.categorySpend.slice(0, 5).map((category, index) => {
                   const width = maxCategorySpend.gt(0)
                     ? d(category.amount).dividedBy(maxCategorySpend).times(100).toNumber()
                     : 0;
                   return (
-                    <div key={category.code}>
+                    <li key={category.code}>
                       <div className="mb-0.5 flex justify-between gap-3 text-[10px]">
                         <span className="truncate text-ink-secondary">{category.label}</span>
                         <span className="shrink-0 font-mono tabular-nums text-ink-primary">
@@ -552,10 +559,10 @@ export function ExecutiveFoundationView({
                           style={{ width: `${width}%` }}
                         />
                       </div>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </section>
         </SurfacePanel>
@@ -673,6 +680,7 @@ export function ExecutiveFoundationView({
           rows={filteredModules}
           getRowKey={(row) => row.id}
           density="compact"
+          caption="Inventaris modul dan kesiapan sistem"
           emptyTitle="Tidak ada modul yang sesuai"
           emptyDescription="Sesuaikan kata kunci pencarian atau filter fase untuk menampilkan modul platform."
         />
