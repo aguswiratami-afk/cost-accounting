@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  calcBudgetAvailability,
   calcBudgetAllocation,
   calcBudgetVsActual,
   calcDriverBasedBudgetAmount,
@@ -29,6 +30,7 @@ import {
   planningForecastService,
   serializeToSafeCsv,
 } from '../src/services/domain/planningForecastService.ts';
+import type { DomainTransactionRecord } from '../src/services/domain/transactionService.ts';
 import {
   biIntelligenceService,
   clearBiMemoryStore,
@@ -102,6 +104,118 @@ test('Phase 2: Budget vs Actual handles zero-budget N/A safely and enforces acco
   });
   assert.equal(revBeat.polarity, 'FAVORABLE');
   assert.equal(revBeat.achievementPct, '110.0000');
+});
+
+test('Phase 2: Budget availability subtracts posted actuals and unique outstanding commitments with Decimal precision', () => {
+  const result = calcBudgetAvailability({
+    approvedBudget: '10000.25',
+    postedActualExpense: '4000.10',
+    commitments: [
+      { commitmentId: 'po-1', status: 'OPEN', remainingAmount: '2000.05' },
+      { commitmentId: 'po-2', status: 'PARTIALLY_INVOICED', remainingAmount: '1000.10' },
+      { commitmentId: 'po-3', status: 'RELEASED', remainingAmount: '500' },
+      { commitmentId: 'po-4', status: 'CANCELLED', remainingAmount: '250' },
+    ],
+    currency: 'IDR',
+  });
+
+  assert.equal(result.openCommitment, '3000.150000');
+  assert.equal(result.consumedBudget, '7000.250000');
+  assert.equal(result.availableBudget, '3000.000000');
+  assert.equal(result.utilizationPct, '70.0007');
+  assert.equal(
+    calcBudgetAvailability({
+      approvedBudget: '0',
+      postedActualExpense: '0',
+      commitments: [],
+      currency: 'IDR',
+    }).utilizationPct,
+    null
+  );
+  assert.throws(
+    () => calcBudgetAvailability({
+      approvedBudget: '100',
+      postedActualExpense: '0',
+      commitments: [
+        { commitmentId: 'po-1', status: 'OPEN', remainingAmount: '20' },
+        { commitmentId: ' po-1 ', status: 'OPEN', remainingAmount: '20' },
+      ],
+      currency: 'IDR',
+    }),
+    /unique non-empty identifier/
+  );
+});
+
+test('Phase 2: Budget vs Actual counts posted transactions only', () => {
+  const makeTransaction = (
+    id: string,
+    status: DomainTransactionRecord['status'],
+    amount: string
+  ): DomainTransactionRecord => ({
+    id,
+    organizationId: 'org-1',
+    accountingPeriodId: 'period-1',
+    transactionNumber: id,
+    transactionType: 'EXPENSE',
+    classificationCode: 'OPERATING_EXPENSE',
+    transactionDate: '2026-01-15',
+    postingDate: status === 'POSTED' ? '2026-01-16' : null,
+    currencyCode: 'IDR',
+    functionalCurrencyCode: 'IDR',
+    grossAmount: amount,
+    discountAmount: '0',
+    taxAmount: '0',
+    netAmount: amount,
+    originalAmount: amount,
+    exchangeRate: '1',
+    functionalAmount: amount,
+    paymentStatus: 'UNPAID',
+    approvalStatus: status === 'APPROVED' || status === 'POSTED' ? 'APPROVED' : 'PENDING',
+    description: id,
+    sourceChannel: 'MANUAL',
+    status,
+    version: 1,
+    lines: [{
+      lineNumber: 1,
+      accountId: 'expense-1',
+      quantity: '1',
+      unitPrice: amount,
+      discountAmount: '0',
+      taxAmount: '0',
+      originalLineAmount: amount,
+      functionalLineAmount: amount,
+    }],
+  });
+
+  const report = planningForecastService.computeBudgetVsActualReport({
+    budgetVersionId: 'version-1',
+    lines: [{
+      id: 'line-1',
+      budgetVersionId: 'version-1',
+      accountingPeriodId: 'period-1',
+      periodLabel: 'Jan 2026',
+      accountId: 'expense-1',
+      accountLabel: 'Operating expense',
+      accountNature: 'COST',
+      departmentId: null,
+      costCenterId: null,
+      planningMethod: 'INCREMENTAL',
+      driverSummary: null,
+      budgetAmount: '100',
+      currencyCode: 'IDR',
+      notes: '',
+    }],
+    transactions: [
+      makeTransaction('submitted-1', 'SUBMITTED', '30'),
+      makeTransaction('approved-1', 'APPROVED', '20'),
+      makeTransaction('posted-1', 'POSTED', '40'),
+    ],
+    materialityThresholdPct: '5',
+    currency: 'IDR',
+  });
+
+  assert.equal(report.rows[0]?.actualAmount, '40.000000');
+  assert.equal(report.totalActualCost, '40.000000');
 });
 
 test('Phase 2: Approval Workflow enforces Segregation of Duties (SoD) & state transitions', () => {

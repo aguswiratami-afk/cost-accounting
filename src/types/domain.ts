@@ -184,5 +184,6 @@ export type RouteId =
   | 'organization'
   | 'users-roles'
   | 'integrations'
+  | 'system-control-center'
   | 'settings'
   | 'audit-logs';

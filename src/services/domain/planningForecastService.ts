@@ -885,10 +885,7 @@ export const planningForecastService = {
     breachCount: number;
   } {
     const activeLines = params.lines.filter((l) => l.budgetVersionId === params.budgetVersionId);
-    // Exclude DRAFT, REJECTED, CANCELLED, VOIDED from actuals
-    const validTx = params.transactions.filter(
-      (t) => t.status === 'POSTED' || t.status === 'APPROVED' || t.status === 'SUBMITTED'
-    );
+    const postedTransactions = params.transactions.filter((transaction) => transaction.status === 'POSTED');
 
     const rows: BudgetVsActualRow[] = [];
     let totalBudRev = d(0);
@@ -899,7 +896,7 @@ export const planningForecastService = {
 
     for (const line of activeLines) {
       let actualSum = d(0);
-      for (const tx of validTx) {
+      for (const tx of postedTransactions) {
         if (tx.accountingPeriodId !== line.accountingPeriodId) continue;
         const matchingLines = (tx.lines ?? []).filter((tl) => tl.accountId === line.accountId);
         for (const ml of matchingLines) {

@@ -296,10 +296,12 @@ export function ExecutiveFoundationView({
           {row.phaseTarget} ·{' '}
           <span
             className={
-              row.readiness === 'FOUNDATION_ACTIVE' ? 'text-positive font-medium' : 'text-ink-muted'
+              row.readiness === 'FOUNDATION_ACTIVE' ? 'text-warning font-medium' : 'text-ink-muted'
             }
           >
-            {row.readiness === 'FOUNDATION_ACTIVE' ? 'Aktif' : 'Terjadwal'}
+            {row.readiness === 'FOUNDATION_ACTIVE'
+              ? 'Rute tersedia · belum diverifikasi'
+              : 'Terjadwal'}
           </span>
         </span>
       ),

@@ -4,11 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "tsx scripts/discoverModules.ts",
     "dev": "tsx server.ts",
     "start": "node server.ts",
+    "prebuild": "tsx scripts/discoverModules.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
+    "pretest": "tsx scripts/discoverModules.ts",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/**/*.test.ts"
   },

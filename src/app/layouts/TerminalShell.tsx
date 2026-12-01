@@ -16,6 +16,7 @@ import {
   PieChart,
   Receipt,
   Settings2,
+  ShieldCheck,
   Sun,
   TrendingUp,
   Truck,
@@ -55,6 +56,7 @@ const NAV_ICONS: Partial<Record<RouteId, LucideIcon>> = {
   organization: Building2,
   'users-roles': Users,
   integrations: CircleDot,
+  'system-control-center': ShieldCheck,
   settings: Settings2,
   'audit-logs': History,
 };

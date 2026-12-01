@@ -110,6 +110,11 @@ export function getApiAuthBootstrapStatus(): {
   };
 }
 
+export function isApiSessionSigningSecretConfigured(): boolean {
+  const configured = process.env.API_SESSION_SECRET?.trim();
+  return Boolean(configured && configured.length >= 16);
+}
+
 export function claimFirstRunApiPasscode(passcode: string, claimedBy = 'admin'): {
   claimed: boolean;
   claimedAt: string;

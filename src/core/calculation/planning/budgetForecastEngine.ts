@@ -176,6 +176,66 @@ export interface BudgetVsActualInput {
   currency: CurrencyCode;
 }
 
+export type BudgetCommitmentStatus =
+  | 'OPEN'
+  | 'PARTIALLY_INVOICED'
+  | 'RELEASED'
+  | 'CANCELLED'
+  | 'CLOSED';
+
+export interface BudgetCommitmentBalance {
+  commitmentId: string;
+  status: BudgetCommitmentStatus;
+  /** Outstanding balance after matched invoices, credits, and releases. */
+  remainingAmount: Decimal.Value;
+}
+
+export function calcBudgetAvailability(input: {
+  approvedBudget: Decimal.Value;
+  postedActualExpense: Decimal.Value;
+  commitments: readonly BudgetCommitmentBalance[];
+  currency: CurrencyCode;
+}): {
+  approvedBudget: string;
+  postedActualExpense: string;
+  openCommitment: string;
+  consumedBudget: string;
+  availableBudget: string;
+  utilizationPct: string | null;
+  currency: CurrencyCode;
+} {
+  const approvedBudget = assertNonNegative(input.approvedBudget, 'Approved Budget');
+  const postedActualExpense = assertNonNegative(input.postedActualExpense, 'Posted Actual Expense');
+  const seenCommitments = new Set<string>();
+  const openCommitment = input.commitments.reduce((total, commitment, index) => {
+    const commitmentId = commitment.commitmentId.trim();
+    if (!commitmentId || seenCommitments.has(commitmentId)) {
+      throw new Error(`Commitment #${index + 1} must have a unique non-empty identifier.`);
+    }
+    seenCommitments.add(commitmentId);
+    if (commitment.status !== 'OPEN' && commitment.status !== 'PARTIALLY_INVOICED') {
+      return total;
+    }
+    return total.plus(assertNonNegative(
+      commitment.remainingAmount,
+      `Remaining Commitment #${index + 1}`
+    ));
+  }, d(0));
+  const consumedBudget = postedActualExpense.plus(openCommitment);
+
+  return {
+    approvedBudget: roundAmount(approvedBudget),
+    postedActualExpense: roundAmount(postedActualExpense),
+    openCommitment: roundAmount(openCommitment),
+    consumedBudget: roundAmount(consumedBudget),
+    availableBudget: roundAmount(approvedBudget.minus(consumedBudget)),
+    utilizationPct: approvedBudget.eq(0)
+      ? null
+      : roundPercentage(consumedBudget.dividedBy(approvedBudget).times(100)),
+    currency: input.currency,
+  };
+}
+
 export interface BudgetVsActualResult {
   actualAmount: string;
   budgetAmount: string;

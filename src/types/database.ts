@@ -5,9 +5,61 @@ export interface TableDefinition<Row, Insert = Partial<Row>, Update = Partial<In
   Relationships: [];
 }
 
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 export interface Database {
   public: {
     Tables: {
+      system_modules: TableDefinition<
+        {
+          id: string;
+          organization_id: string;
+          module_code: string;
+          module_name: string;
+          category: string;
+          description: string;
+          business_owner: string;
+          technical_owner: string;
+          priority: 'P0' | 'P1' | 'P2' | 'P3';
+          development_phase: string;
+          frontend_route: string | null;
+          backend_api_references: string[];
+          database_references: string[];
+          required_permissions: string[];
+          test_references: string[];
+          documentation_references: string[];
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        },
+        {
+          id?: string;
+          organization_id: string;
+          module_code: string;
+          module_name: string;
+          category: string;
+          description?: string;
+          business_owner?: string;
+          technical_owner?: string;
+          priority?: 'P0' | 'P1' | 'P2' | 'P3';
+          development_phase?: string;
+          frontend_route?: string | null;
+          backend_api_references?: string[];
+          database_references?: string[];
+          required_permissions?: string[];
+          test_references?: string[];
+          documentation_references?: string[];
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        }
+      >;
       organizations: TableDefinition<
         {
           id: string;
@@ -1029,6 +1081,13 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      sync_system_module_registry: {
+        Args: {
+          p_organization_id: string;
+          p_modules: Json;
+        };
+        Returns: number;
+      };
       bootstrap_tenant_organization: {
         Args: {
           p_org_name: string;

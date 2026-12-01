@@ -13,6 +13,7 @@ import { PlannedModuleView } from './modules/core/PlannedModuleView.tsx';
 import { OrganizationFoundationView } from './modules/administration/OrganizationFoundationView.tsx';
 import { UsersRolesView } from './modules/administration/UsersRolesView.tsx';
 import { IntegrationsReadinessView } from './modules/administration/IntegrationsReadinessView.tsx';
+import { SystemControlCenterView } from './modules/administration/SystemControlCenterView.tsx';
 import { SettingsAuthView } from './modules/administration/SettingsAuthView.tsx';
 import { AuditLogsView } from './modules/administration/AuditLogsView.tsx';
 import { TransactionsPage } from './modules/financial/TransactionsPage.tsx';
@@ -131,6 +132,8 @@ function WorkspaceContent({
       return <UsersRolesView />;
     case 'integrations':
       return <IntegrationsReadinessView />;
+    case 'system-control-center':
+      return <SystemControlCenterView />;
     case 'settings':
       return <SettingsAuthView />;
     case 'audit-logs':

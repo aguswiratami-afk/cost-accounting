@@ -49,6 +49,57 @@ test('API v1 public catalog, OpenAPI 3.1 spec, and 401 guard on protected endpoi
   });
 });
 
+test('system readiness API is authenticated and does not claim untested infrastructure is verified', async () => {
+  await withApiServer(async (baseUrl) => {
+    const unauthenticated = await fetch(`${baseUrl}/system/modules`);
+    assert.equal(unauthenticated.status, 401);
+
+    const claimRes = await fetch(`${baseUrl}/auth/claim-admin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        passcode: 'SystemReadinessPass123',
+        actorUserId: 'readiness-admin',
+        roleCode: 'ORGANIZATION_OWNER',
+      }),
+    });
+    assert.equal(claimRes.status, 201);
+    const { token } = (await claimRes.json()) as { token: string };
+    const headers = { Authorization: `Bearer ${token}` };
+
+    const registryRes = await fetch(`${baseUrl}/system/modules`, { headers });
+    assert.equal(registryRes.status, 200);
+    const registry = (await registryRes.json()) as {
+      organizationId: string;
+      modules: Array<{ moduleId: string; registered: boolean }>;
+    };
+    assert.ok(registry.organizationId);
+    assert.ok(registry.modules.some((module) => module.moduleId === 'system-control-center'));
+
+    const readinessRes = await fetch(`${baseUrl}/system/readiness`, { headers });
+    assert.equal(readinessRes.status, 200);
+    const readiness = (await readinessRes.json()) as {
+      operationalStatus: string;
+      evidencePersistence: string;
+    };
+    assert.equal(readiness.operationalStatus, 'NOT_TESTED');
+    assert.equal(readiness.evidencePersistence, 'NOT_CONFIGURED');
+
+    const verifyRes = await fetch(`${baseUrl}/system/verify`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(verifyRes.status, 200);
+    const verification = (await verifyRes.json()) as {
+      report: { checks: Array<{ checkId: string; status: string }> };
+    };
+    assert.ok(verification.report.checks.some((check) =>
+      check.checkId === 'database.connection' && check.status === 'NOT_TESTED'
+    ));
+  });
+});
+
 test('API v1 auth bootstrap claim, lock, Bearer token, and scoped X-API-Key lifecycle', async () => {
   await withApiServer(async (baseUrl) => {
     const statusRes = await fetch(`${baseUrl}/auth/status`);

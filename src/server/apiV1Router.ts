@@ -10,6 +10,7 @@ import {
   claimFirstRunApiPasscode,
   createTenantApiKey,
   getApiAuthBootstrapStatus,
+  isApiSessionSigningSecretConfigured,
   issueSignedBearerToken,
   listTenantApiKeys,
   requireApiAuth,
@@ -18,6 +19,8 @@ import {
   verifyApiAdminPasscode,
   type AuthenticatedApiRequest,
 } from './apiAuth.ts';
+import { getModuleRegistry, detectCircularDependencies } from '../core/readiness/moduleRegistry.ts';
+import { runRuntimeVerification } from '../core/readiness/verificationEngine.ts';
 import {
   DEFAULT_API_ORG_ID,
   allocateDirect,
@@ -294,6 +297,15 @@ function buildOpenApiSpec() {
       '/scenarios/run': { post: { summary: 'Run deterministic what-if & seeded Monte Carlo simulation' } },
       '/sync/operations': { post: { summary: 'Idempotent offline outbox sync (rejects stale versions)' } },
       '/audit-logs': { get: { summary: 'Read append-only API audit trail (audit:read)' } },
+      '/system/modules': {
+        get: { summary: 'Read the enterprise module registry catalog (audit:read)' },
+      },
+      '/system/readiness': {
+        get: { summary: 'Read registry and dependency readiness summary (audit:read)' },
+      },
+      '/system/verify': {
+        post: { summary: 'Run authenticated runtime readiness checks (audit:read)' },
+      },
     },
   };
 }
@@ -1266,6 +1278,77 @@ export function createApiV1Router() {
         ok: true,
         organizationId: principal.organizationId,
         items: state.auditLogs.slice(0, limit),
+      });
+    }
+  );
+
+  router.get(
+    '/system/modules',
+    requireApiPermission('audit:read'),
+    (req: AuthenticatedApiRequest, res: Response) => {
+      const principal = req.apiPrincipal!;
+      res.json({
+        ok: true,
+        organizationId: principal.organizationId,
+        modules: getModuleRegistry(),
+      });
+    }
+  );
+
+  router.get(
+    '/system/readiness',
+    requireApiPermission('audit:read'),
+    (req: AuthenticatedApiRequest, res: Response) => {
+      const principal = req.apiPrincipal!;
+      const modules = getModuleRegistry();
+      const registeredIds = new Set(modules.map((module) => module.moduleId));
+      const missingDependencies = modules.flatMap((module) =>
+        module.dependencies
+          .filter((dependency) => !registeredIds.has(dependency))
+          .map((dependency) => ({
+            moduleId: module.moduleId,
+            dependency,
+            status: 'MISSING' as const,
+          }))
+      );
+      res.json({
+        ok: true,
+        organizationId: principal.organizationId,
+        environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'unknown',
+        moduleCount: modules.length,
+        registeredModuleCount: modules.filter((module) => module.registered).length,
+        missingDependencies,
+        circularDependencies: detectCircularDependencies(modules),
+        operationalStatus: 'NOT_TESTED',
+        evidencePersistence: 'NOT_CONFIGURED',
+      });
+    }
+  );
+
+  router.post(
+    '/system/verify',
+    requireApiPermission('audit:read'),
+    (req: AuthenticatedApiRequest, res: Response) => {
+      const principal = req.apiPrincipal!;
+      const clientIp = req.ip || 'unknown';
+      if (!checkAuthRateLimit(`readiness:${principal.organizationId}:${clientIp}`)) {
+        res.status(429).json({
+          ok: false,
+          code: 'RATE_LIMITED',
+          message: 'Terlalu banyak pemeriksaan kesiapan. Coba lagi sebentar.',
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        report: runRuntimeVerification({
+          organizationId: principal.organizationId,
+          userId: principal.userId,
+          roleCode: principal.roleCode,
+          environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV ?? 'unknown',
+          sessionSigningSecretConfigured: isApiSessionSigningSecretConfigured(),
+        }),
       });
     }
   );

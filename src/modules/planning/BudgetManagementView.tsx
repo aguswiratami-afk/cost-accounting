@@ -446,6 +446,13 @@ export function BudgetManagementView() {
             </Alert>
           </div>
         )}
+        <div className="mb-4">
+          <Alert tone="info" title="Batas sumber data Budget">
+            Bundle planning dan baris starter disimpan di localStorage/memori browser; jika bundle belum ada,
+            sistem membuat data awal yang bukan histori aktual. BvA menghitung aktual dari transaksi POSTED saja.
+            Saldo anggaran tersedia belum ditampilkan karena modul belum memiliki feed komitmen pengadaan terbuka.
+          </Alert>
+        </div>
 
         {tab === 'overview-bva' && bvaReport && (
           <div className="space-y-6">

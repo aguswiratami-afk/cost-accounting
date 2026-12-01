@@ -1,4 +1,5 @@
 import type { RoleCode } from '../types/domain.ts';
+import type { ModuleRegistryEntry, ModuleEvidence } from '../core/readiness/moduleRegistry.ts';
 import {
   apiClient,
   createApiClient,
@@ -57,6 +58,14 @@ export interface AiAnalyzeRequestPayload {
   organizationId: string;
   dataPeriod: string;
   contextPayload: Record<string, unknown>;
+}
+
+export interface SystemRuntimeVerificationReport {
+  organizationId: string;
+  environment: string;
+  executedBy: string;
+  executedAt: string;
+  checks: ModuleEvidence[];
 }
 
 export function createCostOsApi(config?: ApiClientConfig, existingClient?: FetchApiClient) {
@@ -155,6 +164,28 @@ export function createCostOsApi(config?: ApiClientConfig, existingClient?: Fetch
       },
       revoke(id: string): Promise<{ ok: boolean; apiKey: ApiKeySummary }> {
         return client.request(`/api/v1/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      },
+    },
+
+    system: {
+      getModules(): Promise<{ ok: boolean; organizationId: string; modules: ModuleRegistryEntry[] }> {
+        return client.request('/api/v1/system/modules');
+      },
+      getReadiness(): Promise<{
+        ok: boolean;
+        organizationId: string;
+        environment: string;
+        moduleCount: number;
+        registeredModuleCount: number;
+        missingDependencies: Array<{ moduleId: string; dependency: string; status: 'MISSING' }>;
+        circularDependencies: string[][];
+        operationalStatus: 'NOT_TESTED';
+        evidencePersistence: 'NOT_CONFIGURED';
+      }> {
+        return client.request('/api/v1/system/readiness');
+      },
+      verify(): Promise<{ ok: boolean; report: SystemRuntimeVerificationReport }> {
+        return client.request('/api/v1/system/verify', { method: 'POST' });
       },
     },
 
