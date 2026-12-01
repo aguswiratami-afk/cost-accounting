@@ -29,6 +29,7 @@ export interface DataTableProps<T> {
   sortDirection?: 'asc' | 'desc';
   onSort?: (key: string) => void;
   onRowClick?: (row: T) => void;
+  density?: 'comfortable' | 'compact';
 }
 
 export function DataTable<T>({
@@ -47,8 +48,10 @@ export function DataTable<T>({
   sortDirection,
   onSort,
   onRowClick,
+  density = 'comfortable',
 }: DataTableProps<T>) {
   const visibleColumns = columns.filter((c) => !c.hidden);
+  const cellSpacing = density === 'compact' ? 'py-1.5 px-2.5 sm:px-3' : 'py-2.5 px-3.5';
 
   if (isLoading) {
     return <TableSkeleton rows={5} columns={Math.max(visibleColumns.length, 4)} />;
@@ -75,7 +78,7 @@ export function DataTable<T>({
                   <th
                     key={col.key}
                     scope="col"
-                    className={`py-2.5 px-3.5 text-xs font-medium text-ink-secondary whitespace-nowrap ${
+                    className={`${cellSpacing} text-xs font-medium text-ink-secondary whitespace-nowrap ${
                       col.align === 'right' ? 'text-right' : 'text-left'
                     } ${col.widthClass ?? ''}`}
                   >
@@ -118,7 +121,7 @@ export function DataTable<T>({
                 {visibleColumns.map((col) => (
                   <td
                     key={col.key}
-                    className={`py-2.5 px-3.5 text-xs text-ink-primary ${
+                    className={`${cellSpacing} text-xs text-ink-primary ${
                       col.align === 'right'
                         ? 'text-right font-mono tabular-nums'
                         : 'text-left'

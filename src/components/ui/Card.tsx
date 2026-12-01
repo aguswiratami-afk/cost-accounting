@@ -6,6 +6,7 @@ export interface SurfacePanelProps {
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  density?: 'comfortable' | 'compact';
 }
 
 /**
@@ -17,13 +18,18 @@ export function SurfacePanel({
   action,
   children,
   className = '',
+  density = 'comfortable',
 }: SurfacePanelProps) {
+  const spacing = density === 'compact'
+    ? { header: 'gap-3 px-4 py-3', body: 'p-4' }
+    : { header: 'gap-4 px-5 py-4', body: 'p-5' };
+
   return (
     <section
       className={`rounded-lg bg-surface border border-subtle ${className}`}
     >
       {(title || subtitle || action) && (
-        <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 border-b border-subtle">
+        <div className={`flex flex-wrap items-start justify-between border-b border-subtle ${spacing.header}`}>
           <div className="min-w-0">
             {title && (
               <h2 className="text-sm font-semibold text-ink-primary tracking-tight">
@@ -37,7 +43,7 @@ export function SurfacePanel({
           {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
-      <div className="p-5">{children}</div>
+      <div className={spacing.body}>{children}</div>
     </section>
   );
 }

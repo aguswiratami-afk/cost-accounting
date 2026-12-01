@@ -58,7 +58,7 @@ const STATUS_STYLE: Record<
   },
 };
 
-export function LiveStatusIcon() {
+export function LiveStatusIcon({ compact = false }: { compact?: boolean }) {
   const {
     supabaseConfigured,
     isPinAuthenticated,
@@ -220,7 +220,7 @@ export function LiveStatusIcon() {
           />
         </span>
         {renderBadgeIcon()}
-        <span>{visual.badgeLabel}</span>
+        <span className={compact ? 'hidden sm:inline' : ''}>{visual.badgeLabel}</span>
       </button>
 
       {popoverOpen && (
