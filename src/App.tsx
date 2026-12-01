@@ -16,6 +16,7 @@ import { IntegrationsReadinessView } from './modules/administration/Integrations
 import { SettingsAuthView } from './modules/administration/SettingsAuthView.tsx';
 import { AuditLogsView } from './modules/administration/AuditLogsView.tsx';
 import { TransactionsPage } from './modules/financial/TransactionsPage.tsx';
+import { VendorSpendView } from './modules/financial/VendorSpendView.tsx';
 import { ManagementPnlView } from './modules/financial/ManagementPnlView.tsx';
 import { CostStructureView } from './modules/costing/CostStructureView.tsx';
 import { CostAllocationWorkspace } from './modules/costing/CostAllocationWorkspace.tsx';
@@ -92,6 +93,8 @@ function WorkspaceContent({
       );
     case 'transactions':
       return <TransactionsPage initialImpactFilter="ALL" />;
+    case 'vendors':
+      return <VendorSpendView />;
     case 'financial-reports':
       return <ManagementPnlView />;
     case 'cost-structure':

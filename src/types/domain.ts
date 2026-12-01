@@ -164,6 +164,7 @@ export type RouteId =
   | 'executive-overview'
   | 'revenue'
   | 'expenses'
+  | 'vendors'
   | 'transactions'
   | 'financial-reports'
   | 'cost-structure'

@@ -58,6 +58,17 @@ export const NAV_ITEMS: NavItemConfig[] = [
     dataDependencies: ['transactions', 'cost_centers', 'approval_workflows'],
   },
   {
+    id: 'vendors',
+    label: 'Analitik Vendor',
+    group: 'financial',
+    groupLabel: 'Manajemen Keuangan',
+    requiredPermission: 'financial:read',
+    readiness: 'FOUNDATION_ACTIVE',
+    phaseTarget: 'Phase 2',
+    summary: 'Analisis belanja vendor, konsentrasi pengeluaran, status invoice, dan riwayat transaksi dari ledger.',
+    dataDependencies: ['vendors', 'transactions', 'payment_status'],
+  },
+  {
     id: 'transactions',
     label: 'Buku Besar Transaksi',
     group: 'financial',
