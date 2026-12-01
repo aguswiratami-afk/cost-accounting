@@ -604,7 +604,7 @@ export function ExecutiveFoundationView({
         )}
       </SurfacePanel>
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 lg:grid-cols-4">
         <Button variant="secondary" onClick={() => onNavigate('transactions')}>Buku Besar Transaksi</Button>
         <Button variant="secondary" onClick={() => onNavigate('cost-structure')}>Struktur Biaya 11-Axis</Button>
         <Button variant="secondary" onClick={() => onNavigate('cost-allocation')}>Mesin Alokasi Biaya</Button>

@@ -284,7 +284,7 @@ export function TerminalShell({
                 {currentItem.groupLabel}
               </span>
               <ChevronRight className="w-3.5 h-3.5 text-ink-muted shrink-0 hidden sm:inline" aria-hidden="true" />
-              <span className="font-medium text-ink-primary truncate">
+              <span className="hidden font-medium text-ink-primary truncate min-[480px]:inline">
                 {currentItem.label}
               </span>
             </div>
